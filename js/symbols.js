@@ -1,0 +1,35 @@
+// How engineers draw things: gate symbols, and the circuit behind each drawing puzzle.
+const LINE = 'fill="none" stroke="#14202b" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"';
+// Gate bodies on a 100 x 60 field. `not` adds the little ring.
+const AND = 'M26 8H50A22 22 0 0 1 50 52H26Z', OR = 'M22 8H40Q64 10 76 30Q64 50 40 52H22Q34 30 22 8Z', INV = 'M28 10L68 30L28 50Z', BOX = 'M22 6H78V54H22Z';
+export const SHAPE = { nand: { d: AND, ring: 77 }, inv: { d: INV, ring: 73 }, and: { d: AND }, or: { d: OR }, xor: { d: OR + 'M14 8Q26 30 14 52' }, half: { d: BOX, t: '+' }, full: { d: BOX, t: '+' }, mux: { d: 'M28 4L72 16V44L28 56Z' }, mem: { d: BOX, t: 'M' }, flip: { d: BOX, t: 'T' }, zero: { d: BOX, t: '0?' }, one: { d: BOX, t: '1' }, regs: { d: BOX, t: 'R' }, orders: { d: BOX, t: '≡' }, cmp: { d: BOX, t: '<' }, less: { d: BOX, t: '<' }, mul: { d: BOX, t: '×' }, cap: { d: BOX, t: 'U' }, pages: { d: BOX, t: '▤' }, box: { d: BOX, t: '#' }, plus: { d: BOX, t: '+' }, inv4: { d: INV, ring: 73 }, pick: { d: 'M28 4L72 16V44L28 56Z' }, alu: { d: 'M24 4L76 16V44L24 56V37L34 30L24 23Z', t: '±' }, reg: { d: BOX, t: 'W' }, pc: { d: BOX, t: '+1' }, decode: { d: BOX, t: '→' }, rom: { d: BOX, t: '≡' }, duo: { d: BOX, t: '2' }, ram: { d: BOX, t: '4' }, more: { d: BOX, t: '→+' } };
+// How many pins go in and out, where it is not two and one.
+const PINS = { cmp: [3, 1], less: [2, 1], mul: [3, 1], cap: [3, 1], pages: [3, 1], inv: [1, 1], half: [2, 2], full: [3, 2], mux: [3, 1], flip: [1, 1], zero: [1, 1], alu: [3, 1], decode: [2, 3], one: [0, 1], box: [1, 1], inv4: [1, 1], pick: [3, 1], rom: [1, 2], regs: [4, 2], orders: [1, 3], duo: [3, 1], ram: [3, 1], more: [2, 3] }, spread = n => Array.from({ length: n }, (_, i) => 30 + (i - (n - 1) / 2) * (n > 3 ? 11 : n > 2 ? 14 : 20));
+// names: { in, out }, to write the names of the pins next to their lines.
+export function gateSvg(id, names) {
+  const s = SHAPE[id]; if (!s) return ''; const [ins, outs] = PINS[id] || [2, 1], left = s.d === OR || id === 'xor' ? 27 : 26, right = s.ring ? s.ring + 5 : s.d === BOX ? 78 : 72;
+  return `<svg class="scheme" viewBox="0 0 100 60" aria-hidden="true"><g ${LINE}><path d="${spread(ins).map(y => `M2 ${y}H${left}`).join('')}${spread(outs).map(y => `M${right} ${y}H98`).join('')}"/><path d="${s.d}" style="fill:#dfe7ee"/>${s.ring ? `<circle cx="${s.ring}" cy="30" r="5" style="fill:#fff"/>` : ''}</g>${names ? [['in', ins, 1, 'start'], ['out', outs, 99, 'end']].map(([k, n, x, a]) => spread(n).map((y, i) => (names[k][i] ? `<text x="${x}" y="${y - 2.5}" text-anchor="${a}" font-size="11">${names[k][i]}</text>` : '')).join('')).join('') : ''}${s.t ? `<text x="50" y="41" text-anchor="middle" font-size="${s.t.length > 1 ? 24 : 30}">${s.t.replace('<', '&lt;')}</text>` : ''}</svg>`;
+}
+
+const L = (...p) => `<path d="M${p.map(q => q.join(' ')).join('L')}"/>`, T = (x, y, t, a = 'middle') => `<text x="${x}" y="${y}" text-anchor="${a}">${t}</text>`;
+const lamp = (x, y) => `<circle cx="${x}" cy="${y}" r="11" style="fill:#f8c437"/><path d="M${x - 7} ${y - 7}l14 14m0-14l-14 14"/>`;
+const diode = (x, y, a) => `<g transform="translate(${x} ${y}) rotate(${a})"><path d="M-9 -10L9 0L-9 10Z" style="fill:#ee7599"/><path d="M9 -10V10"/></g>`;
+// A transistor in a vertical wire, 40 high. Pink ones get the ring: on when the gate is low.
+const fet = (x, y, p, name) => `<path d="M${x} ${y - 20}V${y - 9}H${x - 8}M${x} ${y + 20}V${y + 9}H${x - 8}"/><path d="M${x - 8} ${y - 13}V${y + 13}" style="stroke:${p ? '#c2285a' : '#1f4fc4'};stroke-width:5"/><path d="M${x - 15} ${y - 11}V${y + 11}M${x - (p ? 23 : 15)} ${y}H${x - 32}"/>${p ? `<circle cx="${x - 19}" cy="${y}" r="3.5" style="fill:#fff"/>` : ''}${name ? T(x - 40, y + 6, name) : ''}`;
+const box = (w, h, lines, words = '') => `<svg class="scheme" viewBox="0 0 ${w} ${h}" aria-hidden="true"><g ${LINE}>${lines.replace(/<text.*?<\/text>/g, '')}</g>${(lines.match(/<text.*?<\/text>/g) || []).join('')}${words}</svg>`;
+const res = 'M44 40h16l5-9 9 18 9-18 9 18 9-18 5 9h26';
+const oneFet = p => box(200, 130, L([130, 14], [130, 24]) + fet(130, 44, p, 'A') + L([130, 64], [130, 76]) + lamp(130, 87) + L([130, 98], [130, 116]) + T(130, 11, '+') + T(130, 129, '−'));
+export const SCHEME = {
+  wire: box(220, 80, `<path d="${res}"/>` + lamp(143, 40) + L([154, 40], [190, 40]) + T(32, 46, '+') + T(202, 46, '−')),
+  diode: box(220, 80, L([44, 40], [80, 40]) + diode(90, 40, 0) + L([99, 40], [132, 40]) + lamp(143, 40) + L([154, 40], [190, 40]) + T(32, 46, '~') + T(202, 46, '~')),
+  pair: box(230, 110, L([30, 55], [54, 55]) + L([82, 25], [54, 25], [54, 85], [82, 85]) + diode(92, 25, 0) + diode(92, 85, 180) + L([101, 25], [139, 25]) + L([101, 85], [139, 85]) + lamp(150, 25) + lamp(150, 85) + L([161, 25], [184, 25], [184, 85], [161, 85]) + L([184, 55], [206, 55]) + T(20, 61, '~') + T(216, 61, '~')),
+  bridge: box(230, 130, L([30, 65], [75, 65]) + L([155, 65], [200, 65]) + L([115, 12], [75, 12], [75, 118], [115, 118]) + L([115, 12], [155, 12], [155, 118], [115, 118]) + diode(75, 38, -90) + diode(155, 38, -90) + diode(75, 92, -90) + diode(155, 92, -90) + L([115, 12], [115, 54]) + lamp(115, 65) + L([115, 76], [115, 118]) + T(20, 71, '~') + T(210, 71, '~')),
+  tap: oneFet(0), rest: oneFet(1),
+  both: box(200, 170, L([130, 14], [130, 22]) + fet(130, 42, 0, 'A') + fet(130, 82, 0, 'B') + L([130, 102], [130, 116]) + lamp(130, 127) + L([130, 138], [130, 154]) + T(130, 11, '+') + T(130, 168, '−')),
+  either: box(250, 140, L([95, 14], [195, 14]) + L([95, 14], [95, 22]) + L([195, 14], [195, 22]) + fet(95, 42, 0, 'A') + fet(195, 42, 0, 'B') + L([95, 62], [195, 62]) + L([145, 62], [145, 80]) + lamp(145, 91) + L([145, 102], [145, 122]) + T(145, 10, '+') + T(145, 137, '−')),
+  half1: box(250, 90, L([90, 14], [190, 14]) + L([90, 14], [90, 22]) + L([190, 14], [190, 22]) + fet(90, 42, 1, 'A') + fet(190, 42, 1, 'B') + L([90, 62], [216, 62]) + T(140, 10, '+') + T(232, 68, 'out')),
+  twins: box(250, 130, L([95, 14], [205, 14]) + L([95, 14], [95, 24]) + L([205, 14], [205, 24]) + fet(95, 44, 0, 'A') + fet(205, 44, 1, 'A') + L([95, 64], [95, 76]) + L([205, 64], [205, 76]) + lamp(95, 87) + lamp(205, 87) + L([95, 98], [95, 114], [205, 114], [205, 98]) + T(150, 10, '+') + T(150, 129, '−')),
+  butnot: box(200, 170, L([130, 14], [130, 22]) + fet(130, 42, 0, 'A') + fet(130, 82, 1, 'B') + L([130, 102], [130, 116]) + lamp(130, 127) + L([130, 138], [130, 154]) + T(130, 11, '+') + T(130, 168, '−')),
+  not: box(200, 130, L([110, 14], [110, 24]) + fet(110, 44, 1) + fet(110, 84, 0) + L([78, 44], [66, 44], [66, 84], [78, 84]) + L([66, 64], [46, 64]) + L([110, 64], [160, 64]) + L([110, 104], [110, 114]) + T(110, 11, '+') + T(110, 128, '−') + T(36, 70, 'A') + T(174, 70, 'out')),
+  nand: box(250, 170, L([90, 14], [190, 14]) + L([90, 14], [90, 22]) + L([190, 14], [190, 22]) + fet(90, 42, 1, 'A') + fet(190, 42, 1, 'B') + L([90, 62], [190, 62]) + L([140, 62], [140, 70]) + fet(140, 90, 0, 'A') + fet(140, 130, 0, 'B') + L([140, 150], [140, 156]) + L([190, 62], [216, 62]) + T(140, 10, '+') + T(140, 169, '−') + T(232, 68, 'out')),
+}; SCHEME.wide = SCHEME.wire;

@@ -1,0 +1,11 @@
+{
+  "name": "made-of-sand",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "A game that starts with one atom and ends with a computer chip. Everything you build, you keep.",
+  "scripts": {
+    "test": "node --test",
+    "dev": "python -m http.server 4173"
+  }
+}

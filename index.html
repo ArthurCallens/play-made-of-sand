@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Made of Sand</title>
+<meta name="claude:search" content="Made of Sand is a 3D puzzle game that explains how a computer chip works, for people who know nothing about electronics. The player places atoms in a crystal, builds a see-through diode and transistor, and draws circuits on silicon with a finger. The NAND gate they draw becomes a block for logic, adders, memory and finally a working processor that runs their own program. There are eight courses: CPU, modern chips, GPU, RAM, SSD, motherboard, software and the whole computer, with 153 levels, and 16 optional challenges. Every finished course puts a part in the player's own computer, which starts at the end. Players earn credits for hints by playing, and there is a workshop to build freely. At the end of the CPU course, the player can zoom into a map of a whole processor, down to the atoms. Clean workbench look. Similar to KOHCTPYKTOP, NandGame and Turing Complete.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#e8e4d8">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='16' fill='%231c2731'/%3E%3Cpath d='M12 5h8v6h-8zM5 12h6v8H5zM21 12h6v8h-6zM12 21h8v6h-8z' fill='%238fb2de'/%3E%3Cpath d='M12 12h8v8h-8z' fill='%23f8c437'/%3E%3C/svg%3E">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,400..800&display=swap">
+<link rel="stylesheet" href="css/style.css">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+</head>
+<body>
+<canvas id="view" aria-label="The part you are building"></canvas>
+<div id="tags" aria-hidden="true"></div>
+<header>
+  <button id="back" class="round" aria-label="All parts"><svg viewBox="0 0 24 24"><path d="M14.5 5 8 12l6.5 7"/></svg></button>
+  <p id="where"></p>
+  <button id="read" class="round" aria-label="Read the explanation again" hidden><svg viewBox="0 0 24 24"><path d="M8.6 9.2a3.4 3.4 0 1 1 5 3c-1.1.6-1.6 1.2-1.6 2.4M12 18.4v.1"/></svg></button>
+  <button id="look" class="round" aria-label="Look inside" hidden><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.2"/><path d="m15.2 15.2 5 5M10.5 8v5M8 10.5h5"/></svg></button>
+  <button id="mute" class="round" aria-label="Sound" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path class="waves" d="M15.5 9a4.5 4.5 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/><path class="cross" d="m16 9.5 5 5m0-5-5 5"/></svg></button>
+</header>
+<main class="panel" id="play" hidden>
+  <p id="say" aria-live="polite"></p>
+  <div id="body"></div>
+  <div class="row"><button id="alt" class="soft"></button><button id="go" class="main"></button></div>
+</main>
+<main class="panel" id="home">
+  <div class="top"><div><h1>Made of Sand</h1><p id="meter" hidden></p><button id="credits" hidden></button></div><svg id="wafer" viewBox="0 0 100 100" aria-hidden="true"></svg></div>
+  <p class="lead" id="lead">Build your own computer, from the first atom to the program on the screen. You do not need to know anything beforehand.</p>
+  <div id="courses"></div>
+  <button id="begin" class="main">Loading the crystal</button>
+  <div class="row pair" hidden><button id="mine" class="soft">Your computer</button><button id="shop" class="soft">Workshop</button></div>
+  <div id="chapters" class="tabs"></div>
+  <div id="shelf"></div>
+  <div id="more"></div>
+</main>
+<div id="cover" hidden><section id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title"></section></div>
+<noscript>This game needs JavaScript.</noscript>
+<script>setTimeout(() => { const b = document.getElementById("begin"); if (!window.game) { b.textContent = "It did not load. Tap to try again"; b.onclick = () => location.reload(); } }, 15000);</script>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
