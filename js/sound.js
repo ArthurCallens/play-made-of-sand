@@ -4,10 +4,11 @@ let ac, out, muted = false;
 const SCALE = [0, 2, 4, 7, 9];
 export const note = i => 261.63 * 2 ** ((SCALE[((i % 5) + 5) % 5] + 12 * Math.floor(i / 5)) / 12);
 export function wake() {
-  if (!ac) { try { ac = new (window.AudioContext || window.webkitAudioContext)(); out = ac.createGain(); const c = ac.createDynamicsCompressor(); out.connect(c); c.connect(ac.destination); out.gain.value = muted ? 0 : 0.5; } catch { ac = null; } }
-  if (ac?.state === 'suspended') ac.resume().catch(() => {});
+  if (!ac) { try { ac = new (window.AudioContext || window.webkitAudioContext)(); out = ac.createGain(); const c = ac.createDynamicsCompressor(); out.connect(c); c.connect(ac.destination); out.gain.value = muted ? 0 : 0.5; ac.onstatechange = follow; follow(); } catch { ac = null; } }
+  // An iPhone calls it interrupted after a phone call or another app.
+  if (ac && ac.state !== 'running') ac.resume().catch(() => {});
 }
-export function mute(m) { muted = m; if (out) out.gain.setTargetAtTime(m ? 0 : 0.5, ac.currentTime, 0.02); }
+export function mute(m) { muted = m; if (out) out.gain.setTargetAtTime(m ? 0 : 0.5, ac.currentTime, 0.02); follow(); }
 function tone(f, { type = 'sine', len = 0.3, vol = 0.3, at = 0, slide = 1, attack = 0.005 } = {}) {
   if (!ac) return; const t = ac.currentTime + at, o = ac.createOscillator(), g = ac.createGain();
   o.type = type; o.frequency.setValueAtTime(f, t); if (slide !== 1) o.frequency.exponentialRampToValueAtTime(f * slide, t + len);
@@ -37,8 +38,11 @@ export const sound = {
 };
 
 // ---- music ----
-// Slow chords and a few loose notes, made on the spot. It never repeats, and it stays far behind the other sounds.
-const CHORDS = [[0, 2, 4], [-3, 1, 3], [-2, 0, 5], [-5, 0, 2]]; let timer = 0, bar = 0;
-function pad(i, len, vol) { const t = ac.currentTime + 0.05, o = ac.createOscillator(), g = ac.createGain(), f = ac.createBiquadFilter(); o.type = 'triangle'; o.frequency.value = note(i) / 2; f.type = 'lowpass'; f.frequency.value = 520; g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + len * 0.4); g.gain.linearRampToValueAtTime(0.0001, t + len); o.connect(f); f.connect(g); g.connect(out); o.start(t); o.stop(t + len + 0.1); }
-function play() { if (!ac || ac.state !== 'running' || muted || document.hidden) return; const c = CHORDS[bar++ % 4]; for (const i of c) pad(i, 8.5, 0.085); for (let k = 0; k < 4; k++) if (Math.random() < 0.55) tone(note(c[Math.random() * 3 | 0] + 5), { type: 'sine', len: 1.8, vol: 0.05, at: k * 1.6 + Math.random() * 0.3, attack: 0.04 }); }
-export function music(on) { clearInterval(timer); timer = 0; if (on) { timer = setInterval(play, 6500); setTimeout(() => timer && play(), 900); } }
+// Slow chords and a few loose notes, made on the spot. It never repeats, and it stays behind the other sounds.
+// The speaker of a phone hardly plays anything below 300 Hz, so every chord also has notes an octave higher.
+const CHORDS = [[0, 2, 4], [-3, 1, 3], [-2, 0, 5], [-5, 0, 2]], BAR = 6.5; let wanted = false, timer = 0, bar = 0;
+function pad(i, len, vol) { const t = ac.currentTime + 0.05, f = ac.createBiquadFilter(), g = ac.createGain(); f.type = 'lowpass'; f.frequency.value = 1800; g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + len * 0.25); g.gain.linearRampToValueAtTime(0.0001, t + len); f.connect(g); g.connect(out); for (const [k, v] of [[1, 1], [2, 0.7]]) { const o = ac.createOscillator(), a = ac.createGain(); o.type = 'triangle'; o.frequency.value = note(i) * k; a.gain.value = v; o.connect(a); a.connect(f); o.start(t); o.stop(t + len + 0.1); } }
+function play() { if (muted || document.hidden) return; const c = CHORDS[bar++ % 4]; for (const i of c) pad(i, BAR + 2, 0.048); for (let k = 0; k < 6; k++) if (!k || Math.random() < 0.6) tone(note(c[Math.random() * 3 | 0] + 5), { type: 'triangle', len: 1.8, vol: 0.095, at: 0.2 + k * 1.05 + Math.random() * 0.2, attack: 0.03 }); }
+// The music starts as soon as there is sound, so at the first tap, and again after a phone call or another app.
+function follow() { clearInterval(timer); timer = 0; if (wanted && ac?.state === 'running') { play(); timer = setInterval(play, BAR * 1000); } }
+export function music(on) { wanted = on; follow(); }
