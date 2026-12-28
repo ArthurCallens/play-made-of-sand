@@ -45,7 +45,7 @@ export const COURSES = [
   { id: 'all', cover: 'whole', name: 'All together', full: 'The whole computer', about: 'All parts together, from your finger on a key to a picture on the screen.', icon: line('M3 6h18v13H3zM8 25h8M12 19v6M24 6h5v19h-5zM26 10h1'), chapters: [
     ['Switching on', '#eda548', 'startwork starter fetchall'], ['The way of your code', '#9c86e8', 'driver codework'], ['Everything at work', '#5bc0ba', 'whole']] },
   // Not part of the computer: hard puzzles for who wants more.
-  { id: 'extra', extra: true, cover: 'lights', name: 'Challenges', full: 'The challenges', about: 'Hard puzzles that you may skip. There are two for every course, and they pay three times as many credits.', icon: line('M10 5h12v7a6 6 0 0 1-12 0zM10 7H5c0 5 2 7 5 7M22 7h5c0 5-2 7-5 7M16 18v5M10 27h12M12 23h8'), chapters: [
+  { id: 'extra', extra: true, cover: 'lights', name: 'Challenges', full: 'The challenges', about: 'Hard puzzles that you do not have to solve. There are two for every course, and they pay three times as many credits.', icon: line('M10 5h12v7a6 6 0 0 1-12 0zM10 7H5c0 5 2 7 5 7M22 7h5c0 5-2 7-5 7M16 18v5M10 27h12M12 23h8'), chapters: [
     ['CPU', '#e6c23f', 'knock third'], ['Modern chips', '#e39a5c', 'over three'], ['GPU', '#5fb98c', 'apart sorted'], ['RAM', '#4fa8d8', 'trade ones'], ['SSD', '#c58ad6', 'secret once'], ['Motherboard', '#ef8f74', 'lights buzzer'], ['Software', '#6f9fe8', 'oddeven sumup'], ['The whole computer', '#5bc0ba', 'halve eight']] },
 ];
 for (const c of COURSES) c.chapters = c.chapters.map(([title, hue, ids]) => ({ title, hue, course: c, ids: ids.split(' '), levels: ids === 'atoms' ? [] : ids.split(' ').map(id => every[id]) }));

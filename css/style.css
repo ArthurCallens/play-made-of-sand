@@ -246,3 +246,6 @@ textarea { font: 16px/1.4 ui-monospace, Consolas, monospace; width: 100%; paddin
 @media (max-height: 520px) and (orientation: landscape) { #play .main, #play .soft { font-size: 15px; padding-inline: 14px; } #play .places ~ .lines.tight button { min-height: 24px; } #play .places ~ .lines.tight + .edit .tabs button, #play .places ~ .lines.tight + .edit .step button { min-height: 30px; } #play:has(.places) #say { min-height: 0; } #play .benches { gap: 2px; } }
 /* On a short phone, the names on the desk would cover each other. */
 @media (max-width: 819px) and (max-height: 700px) { .tag.spot { font-size: 10px; padding: 0 5px; border-radius: 6px; } }
+/* Levels and courses that are still closed. */
+.lock { width: 18px; height: 18px; fill: none; stroke: var(--soft); stroke-width: 2.4; stroke-linejoin: round; } #shelf .shut { opacity: .8; } #courses .shut:not([aria-pressed=true]) { background: none; border-style: dashed; border-color: #b9c4ce; color: var(--soft); }
+.benches p span { grid-column: 1 / -1; color: var(--soft); }

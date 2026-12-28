@@ -4,7 +4,7 @@ A game that starts with one atom and ends with a whole computer that you built y
 
 First you place atoms in a crystal. Then you **draw on silicon with your finger**: wires, diodes, a rectifier, transistors, an inverter and a NAND gate. There are no settings. The drawing is simulated as a real circuit, so electrons run through whatever shape is there. Length and width are simply how you draw.
 
-There are 153 levels in eight courses. Every course has its own page on the start screen, and all of them are open.
+There are 153 levels in eight courses. Every course has its own page on the start screen, and they open one after another.
 
 | Course | Levels | What you make |
 |---|---|---|
@@ -28,7 +28,9 @@ Around the courses:
 
 Each level starts with a short story, which the question mark brings back. When a design is larger than it has to be because of an earlier level, the result says which one, takes you there, and brings you back.
 
-Every level is open from the start. The challenge after that is to use fewer pieces, because everything ends up on a chip of a fixed size.
+Levels open one after another. The CPU course comes first, then six courses in any order, then the last one. Finishing a course opens its two challenges. A player who is stuck can always take the solution and earn back the credits later. Put `#all-levels` behind the address to open everything, for testing. The rules are in `js/locks.js`.
+
+Solving a level is enough to go on. The challenge after that is to use fewer pieces, because everything ends up on a chip of a fixed size.
 
 ## Run it
 
@@ -82,6 +84,7 @@ There is no build step. `three.js` and the font load from a CDN, so the first lo
 | `js/chip.js` | The chip, filled with your own drawing |
 | `js/crystal.js`, `js/atoms.js` | The first level: its rules, and its scene |
 | `js/stage.js`, `js/kit.js`, `js/sound.js` | Camera and touch, shared models, sounds |
+| `js/locks.js` | Which levels and courses are open. Pure functions. |
 | `js/credits.js` | What the player earned and spent. Pure functions. |
 | `js/specs.js` | Speed, size and power of the player's processor, with the longest road through its gates. Pure functions. |
 | `js/pc.js`, `js/desk.js` | The computer on the desk in 3D, its page, the opening and the start-up |
