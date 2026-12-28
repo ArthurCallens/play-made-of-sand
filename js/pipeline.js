@@ -1,7 +1,7 @@
 // The level with the pipeline: put the orders in a better order, and watch them go through the four steps.
 import * as THREE from 'three';
 import { mat, metal, box } from './kit.js';
-import { ROUNDS, STAGES, allowed, schedule, show } from './flow.js';
+import { ROUNDS, STAGES, allowed, schedule, show, solved } from './flow.js';
 import { sound } from './sound.js';
 
 export const FLOW = { id: 'flow', kind: 'flow', name: 'Keep the line moving', best: 0, words: {
@@ -57,7 +57,7 @@ export function flowLevel(game, done) {
     pills.innerHTML = `<span class="${n <= R().goal ? 'ok' : ''}">${n} ticks, and ${R().goal} is possible</span><span class="${same ? 'ok' : 'no'}">${same ? 'The answer is the same' : 'The answer is different'}</span>`;
     const base = !same ? '<b>Now the program gives a different answer.</b> An order uses a register before the right number is in it. Move the line back.' : n > R().goal ? `<b>Move the lines, so that no order has to wait.</b> Tap a line, and then tap the place where it has to go. ${first >= 0 ? `Now “${show(lines[first])}” waits for R${plan.rows[first].for}. The striped pieces are waiting time.` : ''}` : '<b>Nobody waits anymore.</b> At almost every tick, another order is finished.';
     game.say(hint ? `<b>Hint ${hint} of 2.</b> ${FLOW.words.hints[hint - 1]}` : picked >= 0 ? `<b>Tap the place where “${show(lines[picked])}” has to go.</b> Tap it again to leave it where it is.` : base);
-    const ok = same && n <= R().goal; game.go(ok ? 'Run the program' : same ? 'Somebody still has to wait' : 'The answer has to stay the same', ok, run); game.alt('Hint', () => game.help(FLOW, n => { picked = -1; hint = n; panel(); }));
+    const ok = same && n <= R().goal; game.go(ok ? 'Run the program' : same ? 'Somebody still has to wait' : 'The answer has to stay the same', ok, run); game.alt('Hint', () => game.help(FLOW, n => { picked = -1; hint = n; panel(); }, () => { const best = solved(R()); ink = best.map(l => R().lines.indexOf(l)); lines = best.map(l => [...l]); picked = -1; hint = 0; note = ''; scene.now = -0.5; panel(true); }));
   }
   async function run() {
     game.lock(true); picked = -1; scene.held = true; const n = scene.plan.ticks; let last = -1;

@@ -1,7 +1,8 @@
 // The pipeline and the shapes of modern transistors.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ROUNDS, allowed, schedule } from '../js/flow.js';
+import { ROUNDS, allowed, schedule, solved } from '../js/flow.js';
+import { SAMPLE, SHAPES as FORMS, judge as judged } from '../js/shape.js';
 import { SHAPES, change, judge } from '../js/shape.js';
 import { depth, levelById, test as run } from '../js/logic.js';
 import { LOGIC } from './logic.solutions.js';
@@ -21,4 +22,9 @@ test('the shapes from the hints work, and the shapes at the start do not', () =>
   const good = { fin: Array(5).fill('.n.n.n.n.'), sheet: ['....', 'nnnn', '....', 'nnnn', '....', 'nnnn', '....'], cfet: ['nnnn', '....', 'nnnn', '....', '....', 'pppp', '....', 'pppp', '....', '....'] };
   for (const id in SHAPES) { assert.ok(judge(id, good[id]).ok, id); assert.ok(!judge(id, SHAPES[id].start).ok, id); }
   let g = SHAPES.fin.start; for (const x of [0, 2, 4, 6, 8]) g = change('fin', g, x, 4, '.'); assert.deepEqual(g, good.fin);
+});
+
+test('the solutions that a player can take are right', () => {
+  for (const id of Object.keys(FORMS)) assert.ok(judged(id, SAMPLE[id]).ok, id);
+  for (const r of ROUNDS) { const l = solved(r); assert.ok(allowed(l, r.lines)); assert.equal(schedule(l, r.wait).ticks, r.goal); }
 });

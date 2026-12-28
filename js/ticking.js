@@ -48,7 +48,7 @@ export function treeLevel(game, z, done) {
     pills.innerHTML = `<span class="${at.length === N ? 'ok' : ''}">${at.length} of ${N} hear the tick</span><span class="${t.ok ? 'ok' : ''}">${!at.length ? 'No tick yet' : Math.min(...at) === Math.max(...at) ? `All after ${at[0]} steps` : `After ${Math.min(...at)} to ${Math.max(...at)} steps`}</span>`;
     tools.innerHTML = `<button data-k="u" ${undo.length ? '' : 'disabled'}>Undo</button><button data-k="r">Clear</button>`;
     game.say(hint ? `<b>Hint ${hint} of 2.</b> ${hint === 1 ? z.words.hints[0] : TIPS[round]}` : `<b>Chip ${round + 1} of ${MAPS.length}: all memory blocks must hear the tick after the same number of steps.</b> ${t.heard ? 'Tiles that touch are connected. Draw over a wire to remove it.' : 'Draw wires from the start with your finger. Each tile is one step.'}`);
-    game.go(t.ok ? 'Let it tick' : at.length < N ? 'Not all blocks hear it' : 'Not at the same moment', t.ok, run); game.alt('Hint', () => game.help(z, n => { hint = n; panel(); }));
+    game.go(t.ok ? 'Let it tick' : at.length < N ? 'Not all blocks hear it' : 'Not at the same moment', t.ok, run); game.alt('Hint', () => game.help(z, n => { hint = n; panel(); }, () => { undo.push(g); g = lay(MAPS[round], ...ANSWERS[round]); hint = 0; scene.set(g); panel(); }));
   }
   async function run() {
     const s = scene, end = s.told.blocks[0].at; game.lock(true);

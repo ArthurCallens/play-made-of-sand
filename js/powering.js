@@ -49,7 +49,7 @@ export function powerLevel(game, z, done) {
     const t = scene.told, N = t.gates.length, p = t.gates.filter(q => q.plus).length, m = t.gates.filter(q => q.minus).length;
     pills.innerHTML = `<span class="${p === N ? 'ok' : ''}">Plus: ${p} of ${N}</span><span class="${m === N ? 'ok' : ''}">Minus: ${m} of ${N}</span>`;
     tools.innerHTML = `<button data-k="+" aria-pressed="${ink === '+'}">Plus wire</button><button data-k="-" aria-pressed="${ink === '-'}">Minus wire</button><button data-k="u" ${undo.length ? '' : 'disabled'}>Undo</button><button data-k="r">Clear</button>`;
-    game.say(hint ? `<b>Hint ${hint} of 2.</b> ${z.words.hints[hint - 1]}` : z.words.ask); game.go(t.ok ? 'Connect the battery' : `${t.good} of ${N} gates have power`, t.ok, run); game.alt('Hint', () => game.help(z, n => { hint = n; panel(); }));
+    game.say(hint ? `<b>Hint ${hint} of 2.</b> ${z.words.hints[hint - 1]}` : z.words.ask); game.go(t.ok ? 'Connect the battery' : `${t.good} of ${N} gates have power`, t.ok, run); game.alt('Hint', () => game.help(z, n => { hint = n; panel(); }, () => { undo.push(g); g = [...COMBS]; hint = 0; S.drafts.power = g; game.store(); scene.set(g); panel(); }));
   }
   async function run() { game.lock(true); for (let y = 1; y < SIZE; y += 2) { for (const c of scene.cells) if (c.gate && c.y === y) c.pop = 1; sound.pluck(3 + y); await game.run(0.5, () => {}); if (game.now !== scene) return; } game.lock(false); panel(); done(g); }
   game.body(pills, tools); game.scene(scene); scene.set(g); panel(); game.probe = () => g; game.board = scene;

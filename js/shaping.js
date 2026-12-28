@@ -1,7 +1,7 @@
 // The levels where the player shapes a modern transistor: fins, sheets, and two transistors on top of each other.
 import * as THREE from 'three';
 import { mat, box } from './kit.js';
-import { SHAPES, change, judge } from './shape.js';
+import { SAMPLE, SHAPES, change, judge } from './shape.js';
 import { sound } from './sound.js';
 
 const COLORS = { n: '#4d82ec', p: '#ee7599', '.': '#7a4fae', bad: '#e0452f' };
@@ -21,10 +21,6 @@ export const CFET = { id: 'cfet', kind: 'shape', name: 'One on top of the other'
   hints: ['Use what you learned about sheets: whole rows, with a row of gate between them. Keep one color at the top and the other one at the bottom.', 'Blue goes in rows 1 and 3. Then leave two rows open. Pink goes in rows 6 and 8. Every row has four places.'],
   learn: 'You stacked two transistors, and one gate switches both of them. Together they are a NOT, the first block from your CPU, in the room of a single transistor. For fifty years, chips got better because everything got smaller. Now engineers also build upwards.' } };
 export const FORMS = [FIN, SHEET, CFET];
-export const SAMPLE = {
-  fin: Array(5).fill('.n.n.n.n.'), sheet: ['....', 'nnnn', '....', 'nnnn', '....', 'nnnn', '....'],
-  cfet: ['nnnn', '....', 'nnnn', '....', '....', 'pppp', '....', 'pppp', '....', '....'],
-};
 
 export class ShapeScene {
   constructor(stage, id, onTap = null) {
@@ -65,7 +61,7 @@ export function shapeLevel(game, z, done) {
     pills.innerHTML = Object.entries(rule.need).map(([k, n]) => `<span class="${t.count[k] >= n ? 'ok' : ''}">${two ? names[k] : 'Good pieces'}: ${t.count[k]} of ${n}</span>`).join('') + `<span class="${t.leaks ? 'no' : 'ok'}">${t.leaks ? `${t.leaks} leaking` : 'No leaks'}</span>`;
     tools.innerHTML = (two ? ['n', 'p'].map(k => `<button data-k="${k}" aria-pressed="${k === brush}">${names[k]}</button>`).join('') : '') + `<button data-k="u" ${undo.length ? '' : 'disabled'}>Undo</button><button data-k="r">Start again</button>`;
     game.say(hint ? `<b>Hint ${hint} of 2.</b> ${z.words.hints[hint - 1]}` : `${z.words.ask}${t.leaks ? ' The red pieces leak, because the gate touches fewer than two of their sides.' : t.close ? ' The red pieces are too close to the other color.' : ''}`);
-    game.go(t.ok ? 'Switch it on' : t.leaks ? 'It still leaks' : t.close ? 'Blue and pink are too close' : short ? `You need more ${two ? names[short[0]].toLowerCase() : 'silicon'}` : '', t.ok, run); game.alt('Hint', () => game.help(z, n => { hint = n; panel(); }));
+    game.go(t.ok ? 'Switch it on' : t.leaks ? 'It still leaks' : t.close ? 'Blue and pink are too close' : short ? `You need more ${two ? names[short[0]].toLowerCase() : 'silicon'}` : '', t.ok, run); game.alt('Hint', () => game.help(z, n => { hint = n; panel(); }, () => { undo.push(grid); grid = [...SAMPLE[z.id]]; hint = 0; keep(); }));
   }
   async function run() {
     game.lock(true); hint = 0; for (const on of [false, true, false, true]) { scene.on = on; sound.pluck(on ? 7 : 2); game.say(on ? '<b>The gate is on.</b> Current flows through every piece of silicon.' : '<b>The gate is off.</b> Nothing gets through.'); await game.run(on ? 1.3 : 0.9, () => {}); if (game.now !== scene) return; }

@@ -6,6 +6,11 @@ export const SHAPES = {
   sheet: { w: 4, h: 7, need: { n: 12 }, start: Array(7).fill('.n..') },
   cfet: { w: 4, h: 10, need: { n: 8, p: 8 }, apart: 2, start: Array(10).fill('....') },
 };
+// One good answer for every shape.
+export const SAMPLE = {
+  fin: Array(5).fill('.n.n.n.n.'), sheet: ['....', 'nnnn', '....', 'nnnn', '....', 'nnnn', '....'],
+  cfet: ['nnnn', '....', 'nnnn', '....', '....', 'pppp', '....', 'pppp', '....', '....'],
+};
 export const SIDES = 2; // so many sides of a piece have to touch the gate
 const at = (g, x, y) => (y < 0 ? '.' : y >= g.length || x < 0 || x >= g[0].length ? '#' : g[y][x]); // above is metal, and next to it and below it is glass
 export const touch = (g, x, y) => [[1, 0], [-1, 0], [0, 1], [0, -1]].filter(([a, b]) => at(g, x + a, y + b) === '.').length;

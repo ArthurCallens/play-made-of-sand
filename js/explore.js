@@ -43,11 +43,12 @@ export function explore(game, z, done) {
   const part = p => tiles(p.name, `<b>${p.what}</b> ${p.real} Here are the blocks inside that you built.`, row(p.in));
   const core = () => tiles('CPU core', '<b>This is one core of a processor.</b> The wires show how the parts are connected. See it work first, or tap a part to go inside.', CORE.map(p => ({ ...p, make: () => part(p) })), CoreScene);
   // The core at work: an example program step by step, and then every kind of order at once.
-  let tab = 'run', at = 0, clock = 0; const all = story(), box = document.createElement('div'); box.className = 'work'; box.hidden = true;
+  let tab = 'run', at = 0, clock = 0, watched = false; const all = story(), box = document.createElement('div'); box.className = 'work'; box.hidden = true;
   const work = () => ({ ...core(), title: 'At work', work: true });
   const halt = () => { clearInterval(clock); clock = 0; }, last = () => at === all.length - 1;
   function forward() { if (last()) { halt(); return panel(); } at++; sound.pluck(['fetch', 'icache', 'decode', 'plan', 'regs', 'calc', 'load', 'dcache', 'l2'].indexOf(all[at].parts.at(-1))); if (last()) halt(); panel(); }
   function workPanel() {
+    if (tab === 'run' && last()) watched = true;
     const k = KINDS.find(q => q.id === tab), q = all[at], regs = tab === 'run' ? q.regs : null, i = KINDS.indexOf(k);
     game.now.light(k ? k.parts : q.parts, k ? k.links.map(id => [id]) : q.links);
     box.innerHTML = `<div class="tabs">${[['run', 'Example'], ...KINDS.map(x => [x.id, x.name])].map(([id, t]) => `<button data-tab="${id}" aria-pressed="${id === tab}">${t}</button>`).join('')}</div>`
@@ -88,9 +89,9 @@ export function explore(game, z, done) {
     const h = here(); trail.innerHTML = path.map((p, i) => `<button data-i="${i}" ${i === path.length - 1 ? 'aria-current="true"' : ''}>${p.title}</button>`).join('<i>›</i>'); trail.scrollLeft = 9999;
     box.hidden = !h.work; if (h.work) { list.hidden = true; workPanel(); return game.fit(); }
     list.innerHTML = h.kids.map(k => `<button data-id="${k.id}">${k.name}</button>`).join('') + (path.length === 1 ? '<button data-id="cpu" class="own">Your own processor</button>' : ''); list.hidden = !h.kids.length;
-    game.say(note ? `<b>${note}</b>` : h.text); const kid = h.kids.reduce((a, b) => (size(b.id.split('#')[0]) > size(a?.id.split('#')[0]) ? b : a), h.kids[0]);
-    if (!kid) game.go(S.done.tour ? 'Back to the whole CPU' : 'Finish', true, () => (S.done.tour ? back(0) : done())); else game.go(path.length === 1 ? 'See it work' : 'Go deeper', true, () => (path.length === 1 ? start() : enter(kid.id)));
-    path.length > 1 ? game.alt('Zoom out', () => back(path.length - 2)) : game.alt('Way down', () => enter('calc')); game.fit();
+    game.say(note ? `<b>${note}</b>` : watched && path.length === 1 && !S.done.tour ? '<b>You have seen the core at work. Now go all the way down, to the atoms that it is made of.</b> You can also tap a part to go inside.' : h.text); const kid = h.kids.reduce((a, b) => (size(b.id.split('#')[0]) > size(a?.id.split('#')[0]) ? b : a), h.kids[0]);
+    if (!kid) game.go(S.done.tour ? 'Back to the whole CPU' : 'Finish', true, () => (S.done.tour ? back(0) : done())); else if (path.length === 1 && !watched) game.go('See it work', true, start); else game.go(path.length === 1 ? 'Go down to the atoms' : 'Go deeper', true, () => enter(path.length === 1 ? 'calc' : kid.id));
+    path.length > 1 ? game.alt('Zoom out', () => back(path.length - 2)) : watched ? game.alt('See it work', start) : game.alt('Way down', () => enter('calc')); game.fit();
   }
   function start() { if (game.locked) return; sound.whoosh(); tab = 'run'; at = 0; path.push(work()); show(0); }
   trail.onclick = e => { const b = e.target.closest('button'); if (b) back(+b.dataset.i); };

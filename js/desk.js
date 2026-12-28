@@ -32,7 +32,7 @@ export function desk(game, api) {
       + (now.built ? `<div class="ups">${own.map(u => `<span class="ok" title="${u.text}">✓ ${u.name}</span>`).join('')}${UPGRADES.filter(u => !now.own.includes(u.id)).map(u => `<button data-level="${u.id}">${u.name}</button>`).join('')}</div>${next ? `<p class="small"><b>${next.name}</b> would help too. ${next.text}</p>` : ''}` : '');
     if (all && S.ended) body.insertAdjacentHTML('afterbegin', `<div class="prize"><button data-prize="snake"><b>Play Snake</b><span>on your computer</span></button><button data-prize="back"><b>The way back</b><span>to your first atom</span></button><button data-prize="keep"><b>Your chip</b><span>a picture to keep</span></button></div>`);
     const done = MAIN.filter(c => full(c.id)).length; game.say(note || (all ? '<b>Every part of this computer comes from you.</b> Press the power button.' : Object.values(part).some(Boolean) ? `<b>${done} of ${MAIN.length} parts are finished.</b> Every course that you finish puts a part in your computer. Press the power button to see how far it gets.` : '<b>This is your desk. The glass parts are not there yet.</b> Every course that you finish puts a real part in your computer.'));
-    game.go(lost ? `Go to the ${lost.name} course` : s.on ? 'Switch it off' : 'Press the power button', true, () => { if (lost) { sound.press(); return api.course(lost.id); } s.on ? off() : power(); }); game.alt(lost ? 'Try again' : 'Back', () => { sound.press(); lost ? power() : api.home(); }); game.fit();
+    game.go(lost ? `Next course: ${lost.name}` : s.on ? 'Switch it off' : 'Press the power button', true, () => { if (lost) { sound.press(); return api.course(lost.id); } s.on ? off() : power(); }); game.alt(lost ? 'Try again' : 'Back', () => { sound.press(); lost ? power() : api.home(); }); game.fit();
   }
   function off() { sound.off(); s.on = 0; s.button.down = 0; s.screen('off'); note = ''; lost = null; panel(); }
   async function power() {
@@ -40,7 +40,7 @@ export function desk(game, api) {
     if (!await wait(0.5)) return; s.button.down = 0; if (gone?.[0] !== 'board') { s.on = 1; sound.whoosh(); } if (!await wait(0.9)) return;
     if (gone) {
       const [id, mode, text, lines] = gone; if (mode === 'beep') for (let i = 0; i < 3; i++) { sound.beep(); if (!await wait(0.35)) return; } if (mode === 'text') for (let i = 1; i <= lines.length; i++) { s.screen('text', lines.slice(0, i)); sound.tick(); if (!await wait(0.55)) return; }
-      if (mode === 'off') sound.dull(); lost = MAIN.find(c => c.id === id); note = text; busy = false; game.lock(false); return panel();
+      if (mode === 'off') sound.dull(); lost = MAIN.find(c => !full(c.id)); note = lost.id === id || id === 'all' ? text : `${text} You make that in the ${MAIN.find(c => c.id === id).name} course.`; busy = false; game.lock(false); return panel();
     }
     const boot = [`${nameOf(S)}`, 'Start-up program from the ROM', 'Memory: OK', 'Graphics: OK', 'SSD: OK', 'Copying the operating system to the RAM', 'Jump!']; game.say('<b>The start-up program runs.</b> You know every step of this now.');
     for (let i = 1; i <= boot.length; i++) { s.screen('text', boot.slice(0, i)); sound.tick(); if (!await wait(0.6)) return; }

@@ -18,4 +18,9 @@ export function schedule(lines, wait) {
 }
 // What is in the registers in the end. Another order of the lines is only allowed when this stays the same.
 export function outcome(lines) { const r = [1, 20, 300, 4000]; for (const [o, d, n] of lines) r[d] = o === 'LOAD' ? 7 ** n : r[d] + r[n]; return r.join(); }
+// An order of the lines in which nobody waits longer than needed.
+export function solved({ lines, wait, goal }) {
+  const go = (left, now) => { if (!left.length) return allowed(now, lines) && schedule(now, wait).ticks <= goal ? now : null; for (const l of left) { const r = go(left.filter(x => x !== l), [...now, l]); if (r) return r; } return null; };
+  return go(lines, []);
+}
 export const allowed = (lines, first) => outcome(lines) === outcome(first);
