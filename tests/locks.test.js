@@ -16,6 +16,10 @@ test('playing whatever is open always reaches the end', () => { const s = save('
 test('an older save keeps what was solved, and goes on at the first gap', () => {
   const s = save('ace'); assert.ok(isOpen(C, at('c'), s) && isOpen(C, at('e'), s)); assert.equal(open(s), 'b d'); assert.ok(!full(C, C[0], s)); assert.deepEqual(missing(C, C[1], s), []);
 });
+test('a practice level opens with the level behind it, and may be skipped', () => {
+  const W = [course('cpu', [['a', 'p', 'b'], ['q', 'c']]), course('all', [['g']])], l = W.flatMap(c => c.chapters.flatMap(h => h.levels)), w = i => l.find(z => z.id === i); w('p').warm = w('q').warm = true;
+  assert.ok(!isOpen(W, w('p'), save(''))); assert.ok(isOpen(W, w('p'), save('a')) && isOpen(W, w('b'), save('a')) && !isOpen(W, w('q'), save('a'))); assert.ok(full(W, W[0], save('abc')) && isOpen(W, w('g'), save('abc')) && isOpen(W, w('p'), save('abc'))); assert.equal(first(W, w('q'), save('a')).level.id, 'b');
+});
 test('a closed level says what comes first', () => {
   assert.deepEqual(first(C, at('b'), save('', false)), { atoms: true }); assert.equal(first(C, at('c'), save('a')).level.id, 'b'); assert.equal(first(C, at('d'), save('a')).course.id, 'cpu'); assert.equal(first(C, at('g'), save('abc')).course.id, 'gpu'); assert.equal(first(C, at('y1'), save('abc')).course.id, 'gpu');
 });

@@ -4,7 +4,7 @@ A game that starts with one atom and ends with a whole computer that you built y
 
 First you place atoms in a crystal. Then you **draw on silicon with your finger**: wires, diodes, a rectifier, transistors, an inverter and a NAND gate. There are no settings. The drawing is simulated as a real circuit, so electrons run through whatever shape is there. Length and width are simply how you draw.
 
-There are 153 levels in eight courses. Every course has its own page on the start screen, and they open one after another.
+There are 153 levels in eight courses, and 29 short practice levels in between. Every course has its own page on the start screen, and they open one after another.
 
 | Course | Levels | What you make |
 |---|---|---|
@@ -28,6 +28,8 @@ Around the courses:
 - **Moving:** the progress fits in one line of text that you can paste on another device.
 
 Each level starts with a short story, which the question mark brings back. When a design is larger than it has to be because of an earlier level, the result says which one, takes you there, and brings you back.
+
+Practice levels come right before a level where several new things arrive at once. The player may skip them, and they do not count for a finished course.
 
 Levels open one after another. The CPU course comes first, then six courses in any order, then the last one. Finishing a course opens its two challenges. A player who is stuck can always take the solution and earn back the credits later. Put `#all-levels` behind the address to open everything, for testing, or `#the-end` to see the end of the game without changing any progress. The rules are in `js/locks.js`.
 
@@ -79,7 +81,9 @@ There is no build step. `three.js` and the font load from a CDN, so the first lo
 | `js/explore.js` | The overview of the whole CPU, with zooming down to the atoms |
 | `js/work.js`, `js/core.js` | The wires between the parts of the core, the example program that runs through them, and the scene that shows it |
 | `js/fab.js`, `js/making.js` | Printing a chip layer by layer, and the map with parts that can be tapped |
-| `js/guide.js` | One or two sentences about every block and drawn part, for the rule box and the overview |
+| `js/guide.js` | The rule box, the overview of all blocks and parts, and the page of each one with buttons to try it |
+| `js/elements.js` | The full explanation of every block and drawn part, and what the page lets you try |
+| `js/practice.js` | The practice levels made of blocks, and their texts. `warm` marks a practice level. |
 | `js/symbols.js` | Circuit diagrams and gate symbols for the results |
 | `js/main.js` | Save, parts shelf, results, the chip view's panel |
 | `js/chip.js` | The chip, filled with your own drawing |
@@ -111,7 +115,7 @@ A phone draws one large shape much faster than fifty small ones. `fuse` in `js/k
 
 ## Add a logic level
 
-Add it to `LEVELS` and `WORDS` in `js/logic.js`, and one working design to `js/designs.js`. If it should become a block, add it to `BLOCKS` and to `INFO` in `js/guide.js`. A level with `tick` has a clock: each case is one tick. A level with `num` works with numbers from 0 to 15.
+Add it to `LEVELS` and `WORDS` in `js/logic.js`, and one working design to `js/designs.js`. If it should become a block, add it to `BLOCKS`, to `INFO` in `js/guide.js`, and to `ABOUT` and `TRY` in `js/elements.js`. A level with `tick` has a clock: each case is one tick. A level with `num` works with numbers from 0 to 15.
 
 ## How true is it?
 

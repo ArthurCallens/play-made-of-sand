@@ -12,6 +12,7 @@ export const SOLUTIONS = {
   either: S([E, '..nnn..', '.nn.nn.', '..nnn..', E], [E, '...g...', E, '...g...', E]),
   rest: S([E, '.ppppp.', E, E, E], [E, '...g...', '...g...', '...g...', E]),
   twins: S(['...nnn.', '...n...', '.ppn...', '..ppnnn', E], [E, E, '...g...', '...g...', E]),
+  join: S([E, E, '.nnmpp.', E, E], [E, E, E, E, E]),
   butnot: S([E, '.nnmpp.', E, E, E], [E, '..g.g..', '..g.g..', '..g.g..', E]),
   level: S(['.mmmmmm', '......m', E, E, E]),
   not: S([E, '...pm..', '...nmm.', '...n...', E], [E, '...g...', '.ggg...', E, E]),

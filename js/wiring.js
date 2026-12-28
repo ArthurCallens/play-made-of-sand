@@ -60,7 +60,7 @@ export function wireUp(game, lv) {
   // With many cases, show a few and always one that still fails.
   const some = lv.cases.length > 8 && !flows(lv); let list = lv.cases.map((_, i) => i);
   const dots = i => { const c = lv.cases[i]; return `<button data-i="${i}">${c.label ? `<span class="sum">${c.label}</span>` : ''}${c.text ? `<span class="sum">${c.text}</span>` : `<span>${lv.in.map((k, n) => (lv.num && !lv.bits.includes(k) ? `<strong>${c.now[k]}</strong>` : `<i class="${c.now[k] ? 'on' + n : ''}${k.length > 2 ? ' long' : ''}">${k}</i>`)).join('')}</span>`}<span>${lv.num && !c.text ? '<s>→</s>' : ''}${lv.out.map(o => (lv.num ? `<strong>${lv.out.length > 1 ? `<small${lv.out.some(x => x.length > 3) ? ' class="long"' : ''}>${o}</small> ` : ''}${c.want[o] ?? '–'}</strong>` : `<em class="${c.want[o] ? 'lit' : ''}"></em>`)).join('')}</span><u></u></button>`; };
-  chips.onclick = e => { const b = e.target.closest('button'); if (b && !game.locked) { sound.press(); note = ''; hint = 0; info = null; told = built(); show(+b.dataset.i); panel(); } }; card.onclick = () => { sound.tick(); if (info) return game.guide(lv.use, info); why = !why; panel(); };
+  chips.onclick = e => { const b = e.target.closest('button'); if (b && !game.locked) { sound.press(); note = ''; hint = 0; info = null; told = built(); show(+b.dataset.i); panel(); } }; card.onclick = () => { sound.tick(); if (info) return game.page(info, null, lv.use); why = !why; panel(); };
 
   const built = () => d.chips.some(Boolean) || Object.keys(d.wires).length > 0;
   // The workshop has no task: it only says what this board is, and lets the clock tick.
@@ -92,6 +92,6 @@ export function wireUp(game, lv) {
     game.lock(false); game.logicResults(lv, d);
   }
   scene.d = d; game.body(...(lv.free ? [card, groups, tray] : [card, chips, tray])); game.scene(scene); update();
-  if (lv.id === 'inv' && !d.chips.some(Boolean)) { note = ''; const c = scene.cells[4], ring = game.stage.tag('<i></i>', [c.x, 0.3, c.z], scene, 'ring'), old = scene.sync.bind(scene); scene.sync = x => { if (x.chips.some(Boolean)) game.stage.untag(ring); old(x); }; }
+  if (['inv', 'asblock'].includes(lv.id) && !d.chips.some(Boolean)) { note = ''; const c = scene.cells[4], ring = game.stage.tag('<i></i>', [c.x, 0.3, c.z], scene, 'ring'), old = scene.sync.bind(scene); scene.sync = x => { if (x.chips.some(Boolean)) game.stage.untag(ring); old(x); }; }
   game.probe = () => d; game.board = scene;
 }

@@ -35,7 +35,7 @@ import { first as firstTo, full, isOpen as opened, missing } from './locks.js';
 import { fromCode, toCode } from './moving.js';
 import { TRACE, trace } from './trace.js';
 import { SCHEME, gateSvg } from './symbols.js';
-import { guideHtml } from './guide.js';
+import { Trial, guideHtml, pageHtml, trialHtml } from './guide.js';
 import { music, sound, wake, mute } from './sound.js';
 import { BACK } from './kit.js';
 import { CrystalScene, level as atoms } from './atoms.js';
@@ -67,7 +67,8 @@ function help(z, show, solve) {
     { no: closeSheet, take: id => { const k = +id; if (!has(S, z.id, k)) { buy(S, z.id, k, stateOf(z)); game.store(); sound.pluck(8); } closeSheet(); k === 3 && !tell2 ? solve() : show(k === 3 ? 2 : k); } });
 }
 // How many levels of a chapter or a course are done.
-const progress = h => [h.levels.filter(z => game.save.done[z.id]).length + (h.ids[0] === 'atoms' && game.save.atoms ? 1 : 0), h.levels.length + (h.ids[0] === 'atoms' ? 1 : 0)];
+// Practice levels are extra: they do not count here.
+const progress = h => [h.levels.filter(z => !z.warm && game.save.done[z.id]).length + (h.ids[0] === 'atoms' && game.save.atoms ? 1 : 0), h.levels.filter(z => !z.warm).length + (h.ids[0] === 'atoms' ? 1 : 0)];
 const finishedIn = c => c.chapters.reduce((n, h) => n + progress(h)[0], 0);
 const clone = x => JSON.parse(JSON.stringify(x));
 // ---- save ----
@@ -127,7 +128,7 @@ const game = window.game = {
     if (on === this.locked) return; const b = $('go'); this.locked = on; this.hurry = false; $('play').classList.toggle('busy', on);
     if (on) { b.hidden = false; b.disabled = false; b.textContent = 'Skip'; b.onclick = () => { this.hurry = true; }; $('alt').hidden = true; } else if (this.goState) { this.go(...this.goState); $('alt').hidden = !$('alt').textContent; }
   },
-  help, shop, table, guide, results(z, d) { results(z, d); }, logicResults(lv, d) { logicResults(lv, d); }, codeResults(p, z) { codeResults(p, z); },
+  help, shop, table, guide, page, results(z, d) { results(z, d); }, logicResults(lv, d) { logicResults(lv, d); }, codeResults(p, z) { codeResults(p, z); },
   // The magnifier in the header. Without a function there is nothing to look into.
   look(fn) { $('look').hidden = !fn; $('look').onclick = fn; }, atomsDone() { game.save.atoms = true; game.store(); sound.stars(2); goOn(); },
 };
@@ -139,7 +140,11 @@ let covered = 0; stage.lazy = () => { if ($('cover').hidden) covered = 0; else c
 const ALL = location.hash === '#all-levels', isOpen = z => ALL || opened(COURSES, z, game.save);
 // Next is the open level that is not solved yet. In the challenges there can be more of them, and then it is the one after the last one.
 const courseNow = () => courseById[game.save.course] || COURSES[0];
-const nextOne = () => { const { done, last } = game.save, l = stepsOf(courseNow()), i = l.findIndex(z => z.id === last), todo = z => !done[z.id] && isOpen(z); return l.slice(Math.max(0, i)).find(todo) || l.find(todo); };
+// Practice levels come right before the level they prepare for, unless the player skipped them or already saw that level.
+const nextOne = () => {
+  const { done, last, seen, skip } = game.save, l = stepsOf(courseNow()), i = l.findIndex(z => z.id === last), todo = z => !z.warm && !done[z.id] && isOpen(z), m = l.slice(Math.max(0, i)).find(todo) || l.find(todo); if (!m || seen[m.id]) return m;
+  const end = l.indexOf(m); let k = end; while (k && l[k - 1].warm) k--; return l.slice(k, end).find(z => !done[z.id] && !skip?.[z.id]) || m;
+};
 const fresh = () => courseNow().id === 'cpu' && !game.save.atoms && !(ALL && game.save.last); // nothing done yet
 const nand = () => game.save.done.nand || SPARE, color = z => z.color;
 function open(over, title, hue) {
@@ -151,7 +156,7 @@ function placeAtoms() { game.save.course = 'cpu'; open(`CPU · 1 of ${sizeOf(COU
 function start(z, back = null) {
   if (!isOpen(z)) return closed(z);
   const S = game.save; S.last = back || z.id; game.back = back; game.toDesk = false; if (!back) S.course = z.course.id; game.store();
-  open(`${z.course.name} · ${numberOf(z)} of ${sizeOf(z.course)}`, z.name, color(z)); game.draft = null;
+  open(z.warm ? `${z.course.name} · practice` : `${z.course.name} · ${numberOf(z)} of ${sizeOf(z.course)}`, z.name, color(z)); game.draft = null;
   PLAY[z.kind](z);
   if (z.words) { $('read').hidden = false; $('read').onclick = () => { if (!game.locked) { sound.tick(); tell(z); } }; if (!S.seen[z.id] && !back) tell(z); }
 }
@@ -163,9 +168,19 @@ function closed(z) {
 }
 const figureOf = z => FIGURES[z.id] || (z.course?.extra ? limit(z) : '');
 // The story before a level. The question mark in the header brings it back.
-function tell(z) { sheet(`<h2 id="sheet-title">${z.name}</h2>${figureOf(z) ? `<div class="figure" style="--card:${color(z)}">${figureOf(z)}</div>` : ''}<div class="story">${z.words.story}</div><div class="row"><button class="soft" data-do="look">Look it up</button><button class="main" data-do="go">Let me try</button></div>`, { look: () => guide(z.use, null, () => tell(z)), go: () => { game.save.seen[z.id] = 1; game.store(); closeSheet(); } }); }
+function tell(z) { sheet(`<h2 id="sheet-title">${z.name}</h2>${figureOf(z) ? `<div class="figure" style="--card:${color(z)}">${figureOf(z)}</div>` : ''}${z.warm ? '<p class="warm"><b>This is a short practice level.</b> It prepares you for the next one. You may skip it.</p>' : ''}<div class="story">${z.words.story}</div>${news(z).map(b => `<button class="fix" data-do="page" data-id="${b}"><b>New block: ${BLOCKS[b].name}</b><span>Read what it does, and try it.</span></button>`).join('')}<div class="row">${z.warm && !game.save.done[z.id] ? '<button class="soft" data-do="skip">Skip</button>' : '<button class="soft" data-do="look">Look it up</button>'}<button class="main" data-do="go">Let me try</button></div>`, { look: () => guide(z.use, () => tell(z)), page: id => page(id, () => tell(z)), go: () => { game.save.seen[z.id] = 1; game.store(); closeSheet(); }, skip: () => { (game.save.skip ||= {})[z.id] = 1; game.store(); closeSheet(); goOn(); } }); }
+// The blocks that the player has not met in another level yet.
+const news = z => (z.kind === 'logic' && !z.free ? z.use.filter(b => !STEPS.some(s => s !== z && s.use?.includes(b) && (game.save.seen[s.id] || game.save.done[s.id]))) : []).slice(0, 3);
 // Everything the player can look up. back: what to show when it closes.
-function guide(here, first, back) { const shut = () => { closeSheet(); back?.(); }; sheet(`<h2 id="sheet-title">What everything does</h2>${guideHtml(here, first)}<div class="row"><button class="main" data-do="go">Back</button></div>`, { go: shut }); }
+function guide(here, back, top = 0) { const shut = () => { closeSheet(); back?.(); }; sheet(`<h2 id="sheet-title">What everything does</h2>${guideHtml(here)}<div class="row"><button class="main" data-do="go">Back</button></div>`, { go: shut, page: id => { const at = $('sheet').scrollTop; page(id, () => guide(here, back, at)); } }); $('sheet').scrollTop = top; }
+// The page of one block or drawn part, with buttons to try it.
+function page(id, back, here) {
+  const b = BLOCKS[id], home = b && step[b.four || id], done = game.save.done, n = b && cost(id, done), t = b && new Trial(id);
+  const size = !b ? '' : b.free ? 'It takes no gates on your chip.' : `${done[home?.id] ? `You made it in the level “${home.name}”.` : home ? `You make it in the level “${home.name}”.` : ''} It takes ${big(n)} ${n === 1 ? 'gate' : 'gates'}, so ${big(n * 4)} transistors.`;
+  sheet(`${pageHtml(id, size)}<div class="row">${here ? '<button class="soft" data-do="all">See everything</button>' : ''}<button class="main" data-do="go">Back</button></div>`, { go: () => { closeSheet(); back?.(); }, all: () => guide(here, back) });
+  if (!t) return; const box = $('try'), draw = () => { box.innerHTML = trialHtml(t); }; draw();
+  box.onclick = e => { const k = e.target.closest('[data-in]')?.dataset.in; if (!k) return; e.stopPropagation(); k === 'tick' ? (sound.tick(), t.tick()) : (sound.press(), t.press(+k)); draw(); box.querySelector(`[data-in="${k}"]`).focus({ preventScroll: true }); };
+}
 function goOn() { if (fresh()) return game.save.intro ? placeAtoms() : opening(game, { open, crystal: () => { const s = new CrystalScene(stage); s.sync({ n: [8, 10, 12, 22, 24], p: [] }); return s; }, first: placeAtoms }); const z = nextOne(); z ? start(z) : home(); }
 
 // A finished level as it looks when it works.
@@ -219,12 +234,12 @@ function home() {
   $('begin').textContent = fresh() ? (S.intro ? 'Place your first atom' : 'Begin') : next ? `Next: ${next.name}` : go ? `Go to the ${go.name} course` : MAIN.every(isFull) ? 'See your computer' : first ? 'Look inside your CPU' : 'You finished this course'; $('mine').parentNode.hidden = fresh(); $('mine').onclick = () => { wake(); sound.press(); deskView(); }; $('shop').onclick = () => { wake(); sound.press(); shop(); }; $('begin').onclick = () => { wake(); sound.press(); next || fresh() ? goOn() : go ? (S.course = go.id, game.store(), home()) : MAIN.every(isFull) ? deskView() : start(first ? step.tour : levels[0]); };
   const card = (id, name, on, up, hue, small, gold) => on ? `<button data-id="${id}" style="--card:${hue}" class="${gold ? 'top' : ''}"><img alt="" data-pic="${id}"${ready(id) ? ` src="${ready(id)}"` : ''}><b>${name}</b><small>${small}</small></button>` : `<button data-id="${id}" class="${up ? 'next' : id === 'atoms' || isOpen(step[id]) ? 'todo' : 'todo shut'}">${up || id === 'atoms' || isOpen(step[id]) ? '' : LOCK}<b>${name}</b><small>${small}</small></button>`;
   $('shelf').innerHTML = (first ? card('atoms', 'Atoms', S.atoms, fresh(), BACK.crystal, S.atoms ? `${crystal('n', S.design.n).active} electrons` : 'Start here', S.atoms && crystal('n', S.design.n).active === BEST.n) : '')
-    + levels.map(z => { const d = S.done[z.id], n = d && count(z, d), up = !fresh() && next === z; return card(z.id, z.name, !!d, up, color(z), d ? (n ? `${n} ${z.kind === 'draw' ? 'pieces' : n === 1 ? 'gate' : 'gates'}` : KINDS[z.kind] || 'Done') : up ? 'Up next' : `Level ${numberOf(z)}`, n && n <= z.best); }).join('');
+    + levels.map(z => { const d = S.done[z.id], n = d && count(z, d), up = !fresh() && next === z; return card(z.id, z.name, !!d, up, color(z), d ? (n ? `${n} ${z.kind === 'draw' ? 'pieces' : n === 1 ? 'gate' : 'gates'}` : KINDS[z.kind] || 'Done') : up ? (z.warm ? 'Up next: practice' : 'Up next') : z.warm ? 'Practice' : `Level ${numberOf(z)}`, n && n <= z.best); }).join('');
   $('shelf').onclick = e => { const b = e.target.closest('button'); if (b) { wake(); sound.press(); b.dataset.id === 'atoms' ? placeAtoms() : start(step[b.dataset.id]); } };
   $('chapters').innerHTML = course.chapters.map(h => { const [a, b] = progress(h); return `<button data-id="${h.ids[0]}" class="${a === b ? 'full' : ''}">${h.title}<small>${a === b ? '✓' : `${a} of ${b}`}</small></button>`; }).join('');
-  const made = MAIN.reduce((n, c) => n + finishedIn(c), 0), main = STEPS.filter(z => !z.course.extra), all = main.length + 1; $('credits').hidden = fresh(); $('credits').textContent = purse(); $('credits').onclick = () => { sound.tick(); creditsSheet(); }; $('lead').innerHTML = first && !finishedIn(course) ? 'Build your own computer, from the first atom to the program on the screen. You do not need to know anything beforehand.' : course.about + (shut ? ` <b>${needs(course)}</b>` : ''); $('meter').hidden = !made; $('meter').textContent = made === all ? 'You finished every level' : `${made} of ${all} levels done`; $('wafer').innerHTML = wafer([S.atoms && '#d9b34a', ...main.map(z => S.done[z.id] && z.hue)]);
+  const made = MAIN.reduce((n, c) => n + finishedIn(c), 0), main = STEPS.filter(z => !z.course.extra && !z.warm), all = main.length + 1; $('credits').hidden = fresh(); $('credits').textContent = purse(); $('credits').onclick = () => { sound.tick(); creditsSheet(); }; $('lead').innerHTML = first && !finishedIn(course) ? 'Build your own computer, from the first atom to the program on the screen. You do not need to know anything beforehand.' : course.about + (shut ? ` <b>${needs(course)}</b>` : ''); $('meter').hidden = !made; $('meter').textContent = made === all ? 'You finished every level' : `${made} of ${all} levels done`; $('wafer').innerHTML = wafer([S.atoms && '#d9b34a', ...main.map(z => S.done[z.id] && z.hue)]);
   $('chapters').onclick = e => { const b = e.target.closest('button'); if (b) { sound.tick(); $('shelf').querySelector(`[data-id="${b.dataset.id}"]`).scrollIntoView({ inline: 'start', block: 'nearest', behavior: calm ? 'auto' : 'smooth' }); setTimeout(paintShelf, 500); } };
-  $('more').innerHTML = '<p>Every level opens when you have solved the one before it. The other courses open after the CPU course.</p><button class="link" id="guide">Look up a block or word</button>' + (first && S.done.nand ? '<button class="link" id="chip">See your chip</button>' : '') + `<button class="link" id="tune">Turn the music ${S.music ? 'off' : 'on'}</button>` + '<button class="link" id="move">Move to another device</button>' + (made || S.last ? '<button class="link" id="reset">Start over</button>' : '');
+  $('more').innerHTML = '<p>Every level opens when you have solved the one before it. You may skip the practice levels. The other courses open after the CPU course.</p><button class="link" id="guide">Look up a block or word</button>' + (first && S.done.nand ? '<button class="link" id="chip">See your chip</button>' : '') + `<button class="link" id="tune">Turn the music ${S.music ? 'off' : 'on'}</button>` + '<button class="link" id="move">Move to another device</button>' + (made || S.last ? '<button class="link" id="reset">Start over</button>' : '');
   $('guide').onclick = () => { sound.tick(); guide(); }; $('move').onclick = () => { sound.tick(); moveSheet(); };
   $('tune').onclick = () => { wake(); S.music = !S.music; music(S.music); game.store(); $('tune').textContent = `Turn the music ${S.music ? 'off' : 'on'}`; };
   if ($('chip')) $('chip').onclick = () => { sound.press(); chipView(); };
@@ -243,7 +258,7 @@ function deskView() {
 function prize(k) {
   const view = { open: (over, title) => open(over, title, BACK.crystal), parts, gold: isGold() };
   if (k === 'snake') return snake(game, { ...view, back: deskView }); if (k === 'back') return wayBack(game, { ...view, still: id => still(step[id]), then: () => { deskView(); prize('keep'); } });
-  keepsake(game, { sheet, close: closeSheet, gold: view.gold, hues: [game.save.atoms && '#d9b34a', ...STEPS.map(z => (game.save.done[z.id] ? z.hue : null))], done: () => { if (game.now?.part && !$('play').hidden) return; deskView(); } });
+  keepsake(game, { sheet, close: closeSheet, gold: view.gold, hues: [game.save.atoms && '#d9b34a', ...STEPS.filter(z => !z.warm).map(z => (game.save.done[z.id] ? z.hue : null))], done: () => { if (game.now?.part && !$('play').hidden) return; deskView(); } });
 }
 function ending(n) {
   const extra = STEPS.filter(z => z.course.extra), left = extra.filter(z => !game.save.done[z.id]).length;
@@ -289,7 +304,7 @@ function closeSheet() { if ($('cover').hidden) return; $('cover').hidden = true;
 const big = n => n.toLocaleString('en-US');
 // When the last open level of a chapter is done, say so.
 function chapterDone(z) {
-  const c = z.course, [a, b] = progress(z.chapter), after = c.chapters[c.chapters.indexOf(z.chapter) + 1]; if (a !== b) return ''; const whole = isFull(c), other = MAIN.find(x => !isFull(x));
+  if (z.warm) return ''; const c = z.course, [a, b] = progress(z.chapter), after = c.chapters[c.chapters.indexOf(z.chapter) + 1]; if (a !== b) return ''; const whole = isFull(c), other = MAIN.find(x => !isFull(x));
   return `<p class="chapter" style="--card:${z.hue}"><b>${whole ? `${c.full}: course complete` : c.extra ? `${z.chapter.title}: both challenges solved` : `${z.chapter.title}: chapter complete`}</b>${whole && c.extra ? `You solved the hardest puzzles of this game.${isGold() ? ' There is something new in your computer.' : ''}` : whole ? `Its part is ready for your computer. ` + (other ? `${c === MAIN[0] ? 'All the other courses are open now, except the last one' : other === MAIN[MAIN.length - 1] ? 'Now the last course is open' : 'You can choose the next course on the start screen'}. Two challenges have opened too.` : 'You finished all courses, and the last two challenges are open.') : after ? (c.extra ? `The next two are about this: ${after.title}.` : `The next chapter is ${after.title}.`) : ''}</p>`;
 }
 function party(top) { sound.stars(top ? 3 : 2); if (top && !calm) for (let i = 0; i < 8; i++) setTimeout(() => stage.burst([(Math.random() - 0.5) * 8, 1.5 + Math.random(), (Math.random() - 0.5) * 3.5], ['#f8c437', '#1f86e6', '#ee7599', '#fff'][i % 4], 24, 0.12, 6), i * 160); }

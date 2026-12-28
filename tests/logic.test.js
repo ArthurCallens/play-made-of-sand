@@ -6,7 +6,7 @@ import { LOGIC } from './logic.solutions.js';
 for (const lv of LEVELS) test(`${lv.name}: the design works, at the best known cost`, () => {
   const d = LOGIC[lv.id]; run(lv, d).cases.forEach((c, i) => assert.ok(c.ok, `case ${i} gives ${JSON.stringify(c.out)}, not ${JSON.stringify(lv.cases[i].want)}`)); assert.ok(run(lv, d).ok); assert.equal(gates(d, LOGIC), lv.best); assert.equal(d.chips.length, CELLS);
   const from = sources(lv, d), to = targets(lv, d); for (const [t, s] of Object.entries(d.wires)) { assert.ok(to.includes(t), t); assert.ok(from.includes(s), s); }
-  for (const t of to) assert.ok(d.wires[t] || ['run', 'risc', 'mul', 'mac', 'receive', 'scan', 'nerve', 'due', 'duty', 'apart'].includes(lv.id), `${t} has no wire`);
+  for (const t of to) assert.ok(d.wires[t] || ['run', 'risc', 'mul', 'mac', 'receive', 'scan', 'nerve', 'due', 'duty', 'apart', 'reader', 'obey', 'sumregs', 'lap', 'since'].includes(lv.id), `${t} has no wire`);
   assert.ok(!run(lv, empty()).ok); assert.ok(!lv.in.some(k => lv.out.includes(k)), 'an input and an output have the same name'); assert.ok(lv.use.every(b => BLOCKS[b])); assert.ok(d.chips.every(b => !b || lv.use.includes(b)), 'the solution uses a block that the player does not get'); assert.equal(lv.words.hints.length, 2); for (const k of ['story', 'ask', 'f', 'why', 'learn']) assert.ok(lv.words[k], k);
   // A block may only be used after the player has built it, or the block it is made of.
   for (const b of lv.use) if (b !== 'nand' && !BLOCKS[b].free) assert.ok(LEVELS.indexOf(levelById[BLOCKS[b].four || b]) < LEVELS.indexOf(lv), `${lv.id} uses ${b}`);
@@ -25,6 +25,18 @@ test('the hints are right: every described route works', () => {
   assert.ok(run(levelById.mem, make({ 0: 'nand', 3: 'nand', 1: 'nand', 4: 'nand' }, { '0.0': 'D', '0.1': 'W', '3.0': '0:0', '3.1': 'W', '1.0': '0:0', '1.1': '4:0', '4.0': '1:0', '4.1': '3:0', L: '1:0' })).ok);
   // The large way to subtract, from the first hint and the rule: A + NOT B + 1 next to A + B.
   assert.ok(run(levelById.alu, make({ 0: 'plus', 3: 'inv4', 4: 'plus', 6: 'one', 7: 'plus', 5: 'pick' }, { '0.0': 'A', '0.1': 'B', '3.0': 'B', '4.0': 'A', '4.1': '3:0', '7.0': '4:0', '7.1': '6:0', '5.0': '0:0', '5.1': '7:0', '5.2': '−', OUT: '5:0' })).ok);
+});
+test('the hints of the practice levels are right too', () => {
+  const ok = (id, chips, wires) => assert.ok(run(levelById[id], make(chips, wires)).ok, id);
+  ok('guard', { 0: 'or', 4: 'and' }, { '0.0': 'A', '0.1': 'B', '4.0': '0:0', '4.1': 'C', L: '4:0' }); ok('door', { 0: 'and', 3: 'inv', 6: 'and' }, { '3.0': 'S', '0.0': 'D', '0.1': '3:0', '6.0': 'D', '6.1': 'S', X: '0:0', Y: '6:0' });
+  ok('missing', { 0: 'xor', 4: 'mux' }, { '0.0': 'B', '0.1': 'P', '4.0': 'A', '4.1': '0:0', '4.2': 'X', L: '4:0' }); ok('polite', { 0: 'inv', 4: 'and' }, { '0.0': 'A', '4.0': '0:0', '4.1': 'B', X: 'A', Y: '4:0' });
+  ok('edge', { 0: 'flip', 1: 'flip', 2: 'inv', 5: 'and' }, { '0.0': 'A', '1.0': '0:0', '2.0': '1:0', '5.0': '0:0', '5.1': '2:0', L: '5:0' }); ok('whichkey', { 0: 'or', 3: 'or' }, { '0.0': 'K2', '0.1': 'K3', '3.0': 'K1', '3.1': 'K3', 2: '0:0', 1: '3:0' });
+});
+test('every block and drawn part has a full page, and what you try there follows the rules', async () => {
+  const { ABOUT, DRAWN, TRY } = await import('../js/elements.js'), { Trial, guideHtml, pageHtml, trialHtml } = await import('../js/guide.js'), bad = /undefined|NaN|\[object/;
+  for (const id of Object.keys(BLOCKS)) { for (const k of ['aka', 'inside', 'real', 'tip']) assert.ok(ABOUT[id]?.[k], `${id} ${k}`); assert.equal(TRY[id][0].length, BLOCKS[id].in.length, id); assert.ok(!bad.test(pageHtml(id, 'x')), id); const t = new Trial(id); for (let i = 0; i < 60; i++) { t.now.length && t.press(i * 7 % t.now.length); if (BLOCKS[id].next && i % 3 === 0) t.tick(); assert.ok(!bad.test(trialHtml(t)), id); } }
+  for (const p of DRAWN) assert.ok(!bad.test(pageHtml(`draw-${p.id}`)), p.id); assert.ok(!bad.test(guideHtml(['nand'])));
+  const ram = new Trial('ram'); ram.tick(); assert.deepEqual(ram.out, [5]); ram.press(1); assert.deepEqual(ram.out, [0]); const m = new Trial('mem'); assert.deepEqual(m.out, [0]); m.press(1); assert.deepEqual(m.out, [1]); m.press(1); m.press(0); assert.deepEqual(m.out, [1]);
 });
 test('a circuit that never comes to rest is not accepted, and an input without a wire is 0', () => {
   const loop = make({ 0: 'inv' }, { '0.0': '0:0', L: '0:0' }); assert.equal(run(levelById.inv, loop).cases[0].calm, false);
