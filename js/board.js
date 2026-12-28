@@ -1,7 +1,7 @@
 // The board of the logic chapter: buttons on the left, lamps on the right, room
 // for blocks in between, and wires that light up when they carry a 1.
 import * as THREE from 'three';
-import { HUE, mat, metal, box, route, Swarm, Stream, Lamp, PushButton } from './kit.js';
+import { HUE, mat, metal, box, route, Swarm, Stream, Lamp, PushButton, fuse } from './kit.js';
 import { COLS, ROWS, CELLS, BLOCKS, settle, step } from './logic.js';
 import { SHAPE } from './symbols.js';
 import { print } from './chip.js';
@@ -44,7 +44,8 @@ export class BoardScene {
     Object.assign(this, { stage, lv, on, now: {}, v: {}, floor: -0.55 }); this.own = own && print(own.z, own.d).image; const root = this.root = new THREE.Group();
     this.view = { at: [0, 0, -0.1], size: [12.9, 9.6], el: 1.2 };
     const plate = box(11.7, 0.5, 8.5, mat('#1d6352', { roughness: 0.55 }), 0.16); plate.position.y = TOP - 0.3; root.add(plate);
-    this.cells = Array.from({ length: CELLS }, (_, c) => { const x = (c % COLS - 1) * DX, z = (((c / COLS) | 0) - (ROWS - 1) / 2) * DZ, pad = box(CW, 0.03, CH, mat('#287561', { roughness: 0.6 }), 0.01), edge = box(CW + 0.09, 0.02, CH + 0.09, mat('#a9cfc3', { roughness: 0.7 }), 0.01); pad.position.set(x, TOP - 0.035, z); edge.position.set(x, TOP - 0.045, z); root.add(pad, edge); return { c, x, z, pad, edge, block: '', g: null, pop: 0 }; });
+    const base = new THREE.Group(); root.add(base);
+    this.cells = Array.from({ length: CELLS }, (_, c) => { const x = (c % COLS - 1) * DX, z = (((c / COLS) | 0) - (ROWS - 1) / 2) * DZ, pad = box(CW, 0.03, CH, mat('#287561', { roughness: 0.6 }), 0.01), edge = box(CW + 0.09, 0.02, CH + 0.09, mat('#a9cfc3', { roughness: 0.7 }), 0.01); pad.position.set(x, TOP - 0.035, z); edge.position.set(x, TOP - 0.045, z); base.add(pad, edge); return { c, x, z, pad: base, edge: base, block: '', g: null, pop: 0 }; }); fuse(base); this.faces = {};
     const tag = (t, at, cls) => on.start && stage.tag(t, at, this, cls);
     this.inputs = spread(lv.in.length, Math.min(2.4, 6.4 / Math.max(1, lv.in.length - 1))).map((z, i) => { const k = lv.in[i], b = new PushButton(HUES[i], 0.42); b.root.position.set(-EDGE, TOP - 0.05, z); root.add(b.root); tag(k, [-EDGE, 0.55, z], `cap mid${k.length > 2 ? ' long' : ''}`); return { k, z, b }; });
     this.outputs = spread(lv.out.length, lv.out.length > 3 ? 2.05 : 2.5).map((z, i) => { const k = lv.out[i], o = lv.num ? new Screen() : new Lamp(0.8); o.root.position.set(EDGE + 0.05, TOP - 0.05, z); root.add(o.root); if (lv.out.length > 1) tag(k, [EDGE + 0.05, 0.1, z + 0.85], 'worth'); return { k, z, o }; });
@@ -68,7 +69,7 @@ export class BoardScene {
       for (const q of this.pins.values()) this.root.remove(q.m); this.pins.clear();
       const ids = [...this.lv.in, ...this.lv.out, ...d.chips.flatMap((b, c) => (b ? [...BLOCKS[b].in.map((_, i) => `${c}.${i}`), ...BLOCKS[b].out.map((_, i) => `${c}:${i}`)] : []))];
       const places = pinPlaces(this.lv, d, sizes); for (const id of ids) { const q = places[id], m = new THREE.Mesh(this.pinGeo, this.mats[0]); m.position.set(q.x, Y, q.z); m.castShadow = true; this.root.add(m); this.pins.set(id, { ...q, m }); }
-      this.layer.clear(); this.wires = []; this.focus = null;
+      for (const n of this.nets) for (const m of n.g.children) if (!m.geometry.shared) m.geometry.dispose(); this.layer.clear(); this.wires = []; this.focus = null;
       // A wire keeps its color while the player changes other wires.
       const nets = wiring(this.lv, d, sizes), old = this.colors || {}, used = new Set(nets.map(n => old[n.from]).filter(c => c !== undefined)); this.colors = {}; for (const n of nets) { let c = old[n.from]; if (c === undefined) { c = NETS.findIndex((_, i) => !used.has(i)); if (c < 0) c = Object.keys(this.colors).length % NETS.length; used.add(c); } this.colors[n.from] = c; }
       this.nets = nets.map(n => { const g = this.draw(n); this.layer.add(g); n.to.forEach((to, i) => { const pts = n.paths[i].map(([x, z]) => [x, HIGH + 0.1, z, 0]); this.wires.push({ from: n.from, to, s: new Stream(7, 0.02), path: route(pts), long: pts.reduce((s, p, k) => (k ? s + Math.hypot(p[0] - pts[k - 1][0], p[2] - pts[k - 1][2]) : 0), 0) }); }); return { ...n, g }; }); this.labels();
@@ -79,7 +80,7 @@ export class BoardScene {
   draw(n) {
     const g = new THREE.Group(), add = (geo, x, y, z) => { const m = new THREE.Mesh(geo, this.mats[0]); m.position.set(x, y, z); m.castShadow = true; g.add(m); return m; };
     for (const [a, b, c, d] of n.segs) { const flat = Math.abs(b - d) < 1e-6, y = flat ? LOW : HIGH, m = add(this.rod, (a + c) / 2, y, (b + d) / 2); m.scale.y = Math.hypot(c - a, d - b) || 1e-3; flat ? (m.rotation.z = Math.PI / 2) : (m.rotation.x = Math.PI / 2); for (const [x, z] of [[a, b], [c, d]]) { add(this.knee, x, LOW, z); add(this.knee, x, HIGH, z); const up = add(this.rod, x, (LOW + HIGH) / 2, z); up.scale.y = HIGH - LOW; } }
-    for (const [x, z] of n.dots) add(this.joint, x, (LOW + HIGH) / 2 + 0.02, z); return g;
+    for (const [x, z] of n.dots) add(this.joint, x, (LOW + HIGH) / 2 + 0.02, z); return fuse(g);
   }
   // Shows only the wires of one block or one pin, and turns the others grey. Nothing shows them all again.
   trace(id) {
@@ -88,7 +89,7 @@ export class BoardScene {
   }
   chip(c, block) {
     if (c.g) { this.root.remove(c.g); c.g.traverse(o => { if (o.isMesh) o.geometry.dispose(); }); c.g = null; } c.block = block; if (!block) return;
-    const g = c.g = new THREE.Group(), leg = metal('#c3cbd3'), b = box(CW, 0.42, CH, mat(PACK, { roughness: 0.5 }), 0.06), top = new THREE.Mesh(new THREE.PlaneGeometry(CW * 0.9, CH * 0.88), new THREE.MeshStandardMaterial({ map: face(block, block === 'nand' ? this.own : null), roughness: 0.45 })); b.position.y = 0.21; top.rotation.x = -Math.PI / 2; top.position.y = 0.425; g.add(b, top); for (let i = 0; i < 5; i++) for (const e of [-1, 1]) { const l = box(0.12, 0.1, 0.2, leg, 0.02); l.position.set((i - 2) * 0.28, 0.08, e * (CH / 2 + 0.06)); g.add(l); }
+    const g = c.g = new THREE.Group(), leg = metal('#c3cbd3'), b = box(CW, 0.42, CH, mat(PACK, { roughness: 0.5 }), 0.06), top = new THREE.Mesh(new THREE.PlaneGeometry(CW * 0.9, CH * 0.88), this.faces[block] ||= new THREE.MeshStandardMaterial({ map: face(block, block === 'nand' ? this.own : null), roughness: 0.45 })); b.position.y = 0.21; top.rotation.x = -Math.PI / 2; top.position.y = 0.425; g.add(b, top); for (let i = 0; i < 5; i++) for (const e of [-1, 1]) { const l = box(0.12, 0.1, 0.2, leg, 0.02); l.position.set((i - 2) * 0.28, 0.08, e * (CH / 2 + 0.06)); g.add(l); } fuse(g);
     g.position.set(c.x, TOP - 0.02, c.z); c.pop = 1; this.root.add(g);
   }
   labels() {

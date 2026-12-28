@@ -96,7 +96,12 @@ There is no build step. `three.js` and the font load from a CDN, so the first lo
 | `js/solutions.js` | A working drawing for every puzzle, shown when the player buys the solution |
 | `sw.js`, `manifest.webmanifest`, `icons/` | Playing offline, and the icon on a home screen |
 | `tests/` | The formulas checked by hand, and one working drawing per puzzle |
+| `tools/preload.mjs` | Writes the list of files in `index.html`, so that they load all at once. Run it after adding or removing a file in `js/`. |
 | `tools/solve.mjs` | Searches for drawings with fewer pieces |
+
+## Keep it fast
+
+A phone draws one large shape much faster than fifty small ones. `fuse` in `js/kit.js` joins the pieces of a group that have the same material, so use it for everything that does not move by itself. Shadows are drawn for every other picture, and the start screen and scenes behind a text get about 20 pictures per second.
 
 ## Add a puzzle
 

@@ -19,7 +19,7 @@ export const FIVE = { id: 'five', kind: 'regs', name: 'Five times, fast', best: 
 export const fits = (task, values) => { const seen = values.filter((n, i) => n !== values[i - 1]); return task.goal.every((n, i) => n === seen[i]); };
 
 export function regsProgram(game, task) {
-  const S = game.save, W = task.words, d = structuredClone(S.done.risc || SPARE_RISC), P = structuredClone(S.drafts[task.id] || S.done[task.id] || Array(task.lines).fill([0, 0, 0])), lv = { ...levelById.risc, program: P }, r = d.chips.indexOf('regs');
+  const S = game.save, W = task.words, d = structuredClone(S.done.risc || SPARE_RISC), P = structuredClone([S.drafts[task.id], S.done[task.id]].find(Array.isArray) || Array(task.lines).fill([0, 0, 0])), lv = { ...levelById.risc, program: P }, r = d.chips.indexOf('regs');
   let at = 0, live = -1, hint = 0, note = '', busy = false;
   const scene = new BoardScene(game.stage, lv, { own: { z: byId.nand, d: S.done.nand || SPARE }, on: { start() {}, move() {}, end() {} } });
   const held = document.createElement('div'), list = document.createElement('div'), edit = document.createElement('div'); held.className = 'pills places'; list.className = 'lines'; list.style.gridTemplateRows = `repeat(${Math.ceil(task.lines / 2)}, 1fr)`; edit.className = 'edit';

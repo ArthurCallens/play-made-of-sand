@@ -14,7 +14,7 @@ export class Stage {
     this.tagLayer = tags;
     const r = this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
     r.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
-    r.shadowMap.enabled = true;
+    r.shadowMap.enabled = true; r.shadowMap.autoUpdate = false; // See frame: every other picture is enough for shadows.
     r.shadowMap.type = THREE.PCFSoftShadowMap;
     r.toneMapping = THREE.NeutralToneMapping;
     r.toneMappingExposure = 1.0;
@@ -59,7 +59,7 @@ export class Stage {
     addEventListener('resize', () => this.measure());
     this.last = performance.now();
     // One frame that goes wrong must not stop all frames after it.
-    r.setAnimationLoop(() => { try { this.frame(); } catch (e) { if (this.wrong !== e.message) { this.wrong = e.message; console.error(e); } } });
+    r.setAnimationLoop(at => { try { this.frame(at); } catch (e) { if (this.wrong !== e.message) { this.wrong = e.message; console.error(e); } } });
   }
 
   // ---- framing ----
@@ -115,9 +115,11 @@ export class Stage {
   }
 
   // ---- loop ----
-  frame() {
-    const t = performance.now(), dt = Math.min(0.05, (t - this.last) / 1000);
-    this.keepPace(t - this.last);
+  // at: when the screen shows this picture. The time that has passed is measured with it, because it is steadier than the clock.
+  frame(at) {
+    // Never more than about 60 pictures per second, also on a screen that can show 120. That saves the battery.
+    const t = at ?? performance.now(), gone = t - this.last; if (at && gone < 11) return; const lazy = !!at && this.lazy?.() && this.settled(); if (lazy && gone < 46) return; const dt = Math.max(0, Math.min(0.05, gone / 1000));
+    if (!lazy) this.keepPace(gone);
     this.last = t;
     if (document.hidden) return;
     this.time += dt;
@@ -128,8 +130,14 @@ export class Stage {
     for (const s of this.scenes) s.tick(dt, this.time);
     this.tickBits(dt);
     if (this.waiting.length) this.takeStill(this.waiting.shift());
+    this.renderer.shadowMap.needsUpdate = this.odd = !this.odd;
     this.renderer.render(this.scene, this.camera);
     this.placeTags();
+  }
+  // Nothing moves except what the scene itself does. Then fewer pictures are enough, when the player looks at something else.
+  settled() {
+    const n = this.now, g = this.goal, o = this.orbit, near = (a, b, e = 0.002) => Math.abs(a - b) < e;
+    return !this.held && !this.bits.length && !this.waiting.length && near(n.w, g.w, 0.01) && near(n.h, g.h, 0.01) && near(n.el, g.el) && near(n.az, g.az) && n.at.distanceToSquared(g.at) < 1e-4 && near(o.az, o.toAz) && near(o.el, o.toEl) && near(n.cx, this.free.x + this.free.w / 2, 0.5) && near(n.cy, this.free.y + this.free.h / 2, 0.5) && near(this.zoom, this.toZoom);
   }
 
   // On a slow phone, draw fewer pixels rather than fewer frames.
@@ -164,7 +172,7 @@ export class Stage {
     this.now = { ...this.goal, at: at.clone() };
     this.camera.aspect = w / h; this.aim(0); this.camera.updateMatrixWorld();
     this.quiet = true; for (let i = 0; i < 24; i++) scene.tick(0.05, i * 0.05); this.quiet = false;
-    r.setViewport(0, 0, w, h); r.setScissor(0, 0, w, h); r.setScissorTest(true); r.render(this.scene, this.camera); r.setScissorTest(false); r.setViewport(0, 0, keep.W, keep.H);
+    r.setViewport(0, 0, w, h); r.setScissor(0, 0, w, h); r.setScissorTest(true); r.shadowMap.needsUpdate = true; r.render(this.scene, this.camera); r.setScissorTest(false); r.setViewport(0, 0, keep.W, keep.H);
     const c = document.createElement('canvas'), W = Math.floor(w * k), H = Math.floor(h * k); c.width = W; c.height = H; c.getContext('2d').drawImage(this.canvas, 0, this.canvas.height - H, W, H, 0, 0, W, H);
     this.scene.remove(scene.root); others.forEach(s => this.scene.add(s.root)); this.bits.forEach(b => { b.mesh.visible = true; });
     this.scene.background = bg; this.floor.position.y = floorY; this.floor.visible = floorOn; Object.assign(this, keep); this.camera.aspect = this.W / this.H; this.aim(0); this.camera.updateMatrixWorld();
@@ -197,7 +205,7 @@ export class Stage {
       if (fingers.size === 2 && this.onZoom) { spread = gap(); if (start) { start.moved = true; start.pinched = true; } try { c.setPointerCapture(e.pointerId); } catch { /* synthetic */ } }
       if (start) return;
       const h = this.hit(e);
-      start = { id: e.pointerId, x: e.clientX, y: e.clientY, az: this.orbit.toAz, el: this.orbit.toEl, h, moved: false };
+      this.held = true; start = { id: e.pointerId, x: e.clientX, y: e.clientY, az: this.orbit.toAz, el: this.orbit.toEl, h, moved: false };
       try { c.setPointerCapture(e.pointerId); } catch { /* synthetic pointers */ }
       h?.down?.(h, e);
     });
@@ -218,7 +226,7 @@ export class Stage {
     const end = e => {
       fingers.delete(e.pointerId);
       if (!start || e.pointerId !== start.id) return;
-      const s = start; start = null;
+      const s = start; start = null; this.held = false;
       s.h?.up?.();
       if (!s.moved && e.type === 'pointerup') s.h?.tap?.(s.h);
     };

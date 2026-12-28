@@ -132,6 +132,8 @@ const game = window.game = {
   look(fn) { $('look').hidden = !fn; $('look').onclick = fn; }, atomsDone() { game.save.atoms = true; game.store(); sound.stars(2); goOn(); },
 };
 stage.each = dt => game.each(dt);
+// On the start screen and behind a text, the scene does not have to be as smooth as while playing.
+let covered = 0; stage.lazy = () => { if ($('cover').hidden) covered = 0; else covered ||= performance.now(); return !game.jobs.length && (!$('home').hidden || (covered && performance.now() - covered > 1600)); };
 // ---- moving between places ----
 // Levels open one after another, see locks.js. The website opens everything at once with #all-levels behind its address, to look around.
 const ALL = location.hash === '#all-levels', isOpen = z => ALL || opened(COURSES, z, game.save);

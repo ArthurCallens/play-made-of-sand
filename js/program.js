@@ -32,7 +32,7 @@ export const COMPILE = { id: 'compile', kind: 'code', name: 'Be the translator',
 export const goodRun = (shown, goal) => shown.filter((n, i) => n !== shown[i - 1]).join() === goal.join() && shown.slice(-5).every(n => n === goal.at(-1));
 
 export function program(game, task) {
-  const S = game.save, W = task.words, GOAL = task.goal || [], end = GOAL.at(-1), LINES = task.lines || 8, base = levelById[task.tries ? 'big' : 'cpu'], cpu = structuredClone(S.done[base.id] || (task.tries ? SPARE_BIG : SPARE_CPU)), lv = { ...base, program: structuredClone(S.drafts[task.id] || S.done[task.id] || [task.tries ? NONE : [0, 3], ...Array(LINES - 1).fill(NONE)]) }, P = lv.program;
+  const S = game.save, W = task.words, GOAL = task.goal || [], end = GOAL.at(-1), LINES = task.lines || 8, base = levelById[task.tries ? 'big' : 'cpu'], cpu = structuredClone(S.done[base.id] || (task.tries ? SPARE_BIG : SPARE_CPU)), lv = { ...base, program: structuredClone([S.drafts[task.id], S.done[task.id]].find(Array.isArray) || [task.tries ? NONE : [0, 3], ...Array(LINES - 1).fill(NONE)]) }, P = lv.program;
   let at = 0, live = -1, hint = 0, note = '', busy = false;
   const scene = new BoardScene(game.stage, lv, { own: { z: byId.nand, d: S.done.nand || SPARE }, on: { start() {}, move() {}, end() {} } });
   const list = document.createElement('div'), edit = document.createElement('div'); list.className = `lines ${LINES > 8 ? 'long tight' : ''}`; edit.className = 'edit';

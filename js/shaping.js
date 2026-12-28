@@ -54,7 +54,7 @@ export class ShapeScene {
 export function shapeStill(stage, id, grid) { const s = new ShapeScene(stage, id); s.on = true; s.set(grid || SAMPLE[id]); s.tick(0.3); return s; }
 
 export function shapeLevel(game, z, done) {
-  const S = game.save, rule = SHAPES[z.id]; let grid = [...(S.drafts[z.id] || S.done[z.id] || rule.start)], brush = 'n', hint = 0; const undo = [];
+  const S = game.save, rule = SHAPES[z.id]; let grid = [...([S.drafts[z.id], S.done[z.id]].find(Array.isArray) || rule.start)], brush = 'n', hint = 0; const undo = [];
   const scene = new ShapeScene(game.stage, z.id, tap), pills = document.createElement('div'); pills.className = 'pills';
   const keep = () => { S.drafts[z.id] = grid; game.store(); scene.set(grid); panel(); };
   function tap(x, y) { if (game.locked) return; const now = grid[y][x], k = now === brush ? '.' : brush; undo.push(grid); grid = change(z.id, grid, x, y, k); hint = 0; sound.pluck(k === '.' ? 1 : 3 + (rule.h - y) % 6); keep(); }

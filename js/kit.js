@@ -22,7 +22,8 @@ export const metal = (c = HUE.brass) => mat(c, { metalness: 0.85, roughness: 0.2
 export const jelly = (color, opacity = 0.42) => new THREE.MeshPhysicalMaterial({ color, transparent: true, opacity, roughness: 0.12, clearcoat: 1, clearcoatRoughness: 0.15, depthWrite: false });
 
 export function box(w, h, d, material, r = 0.08) {
-  const m = new THREE.Mesh(new RoundedBoxGeometry(w, h, d, 3, Math.min(r, w / 2.01, h / 2.01, d / 2.01)), material);
+  // A round edge that is hardly visible does not need three steps.
+  const e = Math.min(r, w / 2.01, h / 2.01, d / 2.01), m = new THREE.Mesh(new RoundedBoxGeometry(w, h, d, e < 0.045 ? 1 : 3, e), material);
   m.castShadow = m.receiveShadow = true; return m;
 }
 export function cyl(r, h, material, r2 = r, seg = 28) {
@@ -31,6 +32,26 @@ export function cyl(r, h, material, r2 = r, seg = 28) {
 export function ball(r, material, seg = 24) {
   const m = new THREE.Mesh(new THREE.SphereGeometry(r, seg, seg * 0.7 | 0), material); m.castShadow = true; m.receiveShadow = true; return m;
 }
+
+// Turns all loose pieces in a group that have the same material into one piece, because a phone draws one large
+// piece much faster than fifty small ones. Pieces that move by themselves are marked with loose, and stay as they are.
+export function fuse(root) {
+  root.updateMatrixWorld(true); const back = root.matrixWorld.clone().invert(), sets = new Map(), m4 = new THREE.Matrix4(), n3 = new THREE.Matrix3(), v = new THREE.Vector3();
+  const walk = o => { for (const k of o.children) { if (k.loose || !k.visible || k.isInstancedMesh) continue; if (k.isMesh && !k.children.length && !Array.isArray(k.material)) { const id = `${k.material.uuid} ${k.castShadow} ${k.receiveShadow}`; sets.has(id) ? sets.get(id).push(k) : sets.set(id, [k]); } walk(k); } }; walk(root);
+  for (const list of sets.values()) {
+    if (list.length < 2) continue; const N = list.reduce((s, k) => s + k.geometry.attributes.position.count, 0), I = list.reduce((s, k) => s + (k.geometry.index || k.geometry.attributes.position).count, 0);
+    const pos = new Float32Array(N * 3), nor = new Float32Array(N * 3), uv = new Float32Array(N * 2), idx = N > 65535 ? new Uint32Array(I) : new Uint16Array(I); let a = 0, b = 0;
+    for (const k of list) {
+      const g = k.geometry, p = g.attributes.position, q = g.attributes.normal, u = g.attributes.uv; m4.multiplyMatrices(back, k.matrixWorld); n3.getNormalMatrix(m4);
+      for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).applyMatrix4(m4).toArray(pos, (a + i) * 3); v.fromBufferAttribute(q, i).applyMatrix3(n3).normalize().toArray(nor, (a + i) * 3); if (u) { uv[(a + i) * 2] = u.getX(i); uv[(a + i) * 2 + 1] = u.getY(i); } }
+      const n = (g.index || p).count; for (let i = 0; i < n; i++) idx[b + i] = a + (g.index ? g.index.getX(i) : i); a += p.count; b += n; k.removeFromParent(); if (!g.shared) g.dispose();
+    }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setIndex(new THREE.BufferAttribute(idx, 1));
+    const m = new THREE.Mesh(g, list[0].material); m.castShadow = list[0].castShadow; m.receiveShadow = list[0].receiveShadow; root.add(m);
+  }
+  return root;
+}
+export const loose = o => Object.assign(o, { loose: true });
 
 // A box that can change size every frame: a unit box, scaled.
 const unit = new THREE.BoxGeometry(1, 1, 1); unit.shared = true;
@@ -161,7 +182,7 @@ export class PushButton {
     const g = this.root = new THREE.Group();
     const rim = cyl(r * 1.28, 0.2, mat(INK, { roughness: 0.5 }), r * 1.2); rim.position.y = 0.1;
     this.cap = cyl(r, 0.42, mat(color, { roughness: 0.3 }), r * 0.93); this.cap.position.y = 0.36;
-    g.add(rim, this.cap); this.down = 0; this.v = 0;
+    g.add(rim, this.cap); loose(g); this.down = 0; this.v = 0;
   }
   tick(dt) { this.v += (this.down - this.v) * Math.min(1, dt * 18); this.cap.position.y = 0.36 - 0.2 * this.v; }
 }

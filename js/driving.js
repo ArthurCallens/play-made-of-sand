@@ -4,7 +4,7 @@ import { EXIT, LINES, drive, words } from './device.js';
 import { sound } from './sound.js';
 
 export function driveLevel(game, task, scene, done) {
-  const S = game.save, W = task.words, P = structuredClone(S.drafts[task.id] || S.done[task.id] || Array(task.lines || LINES).fill([0, 0])), el = c => Object.assign(document.createElement('div'), { className: c });
+  const S = game.save, W = task.words, P = structuredClone([S.drafts[task.id], S.done[task.id]].find(Array.isArray) || Array(task.lines || LINES).fill([0, 0])), el = c => Object.assign(document.createElement('div'), { className: c });
   // What the number of an order may be: a place, a line of this program or the way out, or a number from 0 to 15.
   const upTo = k => Array.from({ length: k }, (_, i) => i), range = o => (o > 3 ? upTo(4) : o > 1 ? [...upTo(P.length), EXIT] : upTo(16));
   let at = 0, live = -1, hint = 0, note = '', busy = false, mem = null;
