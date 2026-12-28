@@ -4,6 +4,7 @@ import { MAIN } from './courses.js';
 import { UPGRADES, ideal, nice, specs, wins } from './specs.js';
 import { ChipScene } from './chip.js';
 import { SPARE, byId } from './puzzles.js';
+import { nameOf } from './finale.js';
 import { sound } from './sound.js';
 
 const big = n => n.toLocaleString('en-US'), el = c => Object.assign(document.createElement('div'), { className: c });
@@ -21,14 +22,15 @@ const MISSING = [
 // api: { open(over, title), parts(), start(id), course(id), sheet, home, party }
 export function desk(game, api) {
   const S = game.save, part = api.parts(), full = id => part[id] >= 1, all = MAIN.every(c => full(c.id)), land = MAIN.map(c => c.id).filter(id => full(id) && !S.placed?.includes(id)); let note = '', busy = false, lost = null;
-  api.open('Everything you made', 'Your computer'); S.placed = MAIN.map(c => c.id).filter(full); game.store();
-  const s = new DeskScene(game.stage, part, { names: true, land, press: () => { if (!busy) power(); } }), body = el('desk'); s.landed = () => sound.thud();
+  api.open('Everything you made', 'Your computer'); const won = api.gold && !S.placed?.includes('extra'); S.placed = [...MAIN.map(c => c.id).filter(full), ...(api.gold ? ['extra'] : [])]; if (won) note = '<b>You solved everything that is in this game, even the hardest puzzles.</b> From now on, your processor is made of gold.'; game.store();
+  const s = new DeskScene(game.stage, part, { names: true, land, gold: api.gold, press: () => { if (!busy) power(); } }), body = el('desk'); s.landed = () => sound.thud();
   function panel() {
     const now = specs(S.done), top = ideal(S.done), list = now.built ? wins(S.done).slice(0, 3) : [], own = UPGRADES.filter(u => now.own.includes(u.id)), next = UPGRADES.find(u => !now.own.includes(u.id));
     const card = (name, value, unit, good) => `<div><small>${name}</small><b>${value}</b><span>${unit}</span><i><u style="width:${Math.round(100 * Math.min(1, good))}%"></u></i></div>`;
     body.innerHTML = `${now.built ? `<div class="specs">${card('Speed', nice.speed(now.speed), 'orders per second', now.speed / top.speed)}${card('Size', nice.size(now.size), 'square micrometers', top.size / now.size)}${card('Power use', nice.power(now.power), 'millionths of a watt', top.power / now.power)}</div><p class="small">${list.length ? 'A full bar means that your parts are as good as I can make them.' : '<b>Your parts are as good as I can make them.</b>'} A signal passes ${now.long} gates in one tick, one after another. The numbers are a simple estimate.</p>` : '<p class="small">Finish “Your processor” in the CPU course. Then you see here how fast, small and economical your own chip is.</p>'}`
       + list.map(w => `<button class="fix" data-level="${w.id}"><b>Improve ${w.id === 'nand' ? 'your NAND drawing' : `“${api.name(w.id)}”`}</b><span>Your computer can become ${[w.faster > 0.004 && `${Math.max(1, Math.round(w.faster * 100))}% faster`, w.smaller > 0.004 && `${Math.max(1, Math.round(w.smaller * 100))}% smaller`].filter(Boolean).join(' and ')}.</span></button>`).join('')
       + (now.built ? `<div class="ups">${own.map(u => `<span class="ok" title="${u.text}">✓ ${u.name}</span>`).join('')}${UPGRADES.filter(u => !now.own.includes(u.id)).map(u => `<button data-level="${u.id}">${u.name}</button>`).join('')}</div>${next ? `<p class="small"><b>${next.name}</b> would help too. ${next.text}</p>` : ''}` : '');
+    if (all && S.ended) body.insertAdjacentHTML('afterbegin', `<div class="prize"><button data-prize="snake"><b>Play Snake</b><span>on your computer</span></button><button data-prize="back"><b>The way back</b><span>to your first atom</span></button><button data-prize="keep"><b>Your chip</b><span>a picture to keep</span></button></div>`);
     const done = MAIN.filter(c => full(c.id)).length; game.say(note || (all ? '<b>Every part of this computer comes from you.</b> Press the power button.' : Object.values(part).some(Boolean) ? `<b>${done} of ${MAIN.length} parts are finished.</b> Every course that you finish puts a part in your computer. Press the power button to see how far it gets.` : '<b>This is your desk. The glass parts are not there yet.</b> Every course that you finish puts a real part in your computer.'));
     game.go(lost ? `Go to the ${lost.name} course` : s.on ? 'Switch it off' : 'Press the power button', true, () => { if (lost) { sound.press(); return api.course(lost.id); } s.on ? off() : power(); }); game.alt(lost ? 'Try again' : 'Back', () => { sound.press(); lost ? power() : api.home(); }); game.fit();
   }
@@ -40,12 +42,12 @@ export function desk(game, api) {
       const [id, mode, text, lines] = gone; if (mode === 'beep') for (let i = 0; i < 3; i++) { sound.beep(); if (!await wait(0.35)) return; } if (mode === 'text') for (let i = 1; i <= lines.length; i++) { s.screen('text', lines.slice(0, i)); sound.tick(); if (!await wait(0.55)) return; }
       if (mode === 'off') sound.dull(); lost = MAIN.find(c => c.id === id); note = text; busy = false; game.lock(false); return panel();
     }
-    const boot = ['Start-up program from the ROM', 'Memory: OK', 'Graphics: OK', 'SSD: OK', 'Copying the operating system to the RAM', 'Jump!']; game.say('<b>The start-up program runs.</b> You know every step of this now.');
+    const boot = [`${nameOf(S)}`, 'Start-up program from the ROM', 'Memory: OK', 'Graphics: OK', 'SSD: OK', 'Copying the operating system to the RAM', 'Jump!']; game.say('<b>The start-up program runs.</b> You know every step of this now.');
     for (let i = 1; i <= boot.length; i++) { s.screen('text', boot.slice(0, i)); sound.tick(); if (!await wait(0.6)) return; }
     const n = specs(S.done); s.screen('desktop', ['It works.', `${big(n.gates)} gates in the processor`, `${big(n.gates * 4)} transistors`, 'and it all began with one atom']); api.party(); game.say('<b>Your computer works.</b> You made it, from the first atom to the program on the screen.'); if (!await wait(2.6)) return;
     busy = false; game.lock(false); note = '<b>Your computer works.</b> You made it, from the first atom to the program on the screen.'; panel(); if (!S.ended) { S.ended = true; game.store(); } api.ending(n);
   }
-  body.onclick = e => { const b = e.target.closest('[data-level]'); if (b && !game.locked) { sound.press(); api.start(b.dataset.level); } };
+  body.onclick = e => { const p = e.target.closest('[data-prize]'); if (p && !game.locked) { sound.press(); return api.prize(p.dataset.prize); } const b = e.target.closest('[data-level]'); if (b && !game.locked) { sound.press(); api.start(b.dataset.level); } };
   game.body(body); game.scene(s); panel(); game.probe = () => ({ part, on: s.on, mode: s.mode, lost: lost?.id });
 }
 

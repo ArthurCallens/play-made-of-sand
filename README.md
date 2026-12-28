@@ -23,12 +23,13 @@ Around the courses:
 - **Your choices count.** The speed, size and power use of the processor are worked out from the player's own drawing and blocks. It is a simple model, in `js/specs.js`.
 - **Credits** are earned by playing, and pay for hints and solutions. They never cost real money. The balance is worked out from the save, so nothing can be paid twice.
 - **Challenges:** 16 optional puzzles, two per course, with a limit on the number of blocks or lines.
+- **The end:** a player who finishes all eight courses walks back from the screen to their first atom, names their computer, keeps a picture of their chip, and can play Snake on it. Whoever also solves all challenges gets a golden processor.
 - **The workshop:** free boards and programs without a task, with three places for each kind.
 - **Moving:** the progress fits in one line of text that you can paste on another device.
 
 Each level starts with a short story, which the question mark brings back. When a design is larger than it has to be because of an earlier level, the result says which one, takes you there, and brings you back.
 
-Levels open one after another. The CPU course comes first, then six courses in any order, then the last one. Finishing a course opens its two challenges. A player who is stuck can always take the solution and earn back the credits later. Put `#all-levels` behind the address to open everything, for testing. The rules are in `js/locks.js`.
+Levels open one after another. The CPU course comes first, then six courses in any order, then the last one. Finishing a course opens its two challenges. A player who is stuck can always take the solution and earn back the credits later. Put `#all-levels` behind the address to open everything, for testing, or `#the-end` to see the end of the game without changing any progress. The rules are in `js/locks.js`.
 
 Solving a level is enough to go on. The challenge after that is to use fewer pieces, because everything ends up on a chip of a fixed size.
 
@@ -84,6 +85,7 @@ There is no build step. `three.js` and the font load from a CDN, so the first lo
 | `js/chip.js` | The chip, filled with your own drawing |
 | `js/crystal.js`, `js/atoms.js` | The first level: its rules, and its scene |
 | `js/stage.js`, `js/kit.js`, `js/sound.js` | Camera and touch, shared models, sounds |
+| `js/finale.js`, `js/snake.js` | What a player gets at the end: the way back, the picture of the chip, and Snake. The rules of Snake are pure functions. |
 | `js/locks.js` | Which levels and courses are open. Pure functions. |
 | `js/credits.js` | What the player earned and spent. Pure functions. |
 | `js/specs.js` | Speed, size and power of the player's processor, with the longest road through its gates. Pure functions. |

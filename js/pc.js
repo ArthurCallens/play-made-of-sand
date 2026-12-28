@@ -11,8 +11,8 @@ export const SPOTS = { board: ['Motherboard', [-4.6, 0.7, 3.5]], cpu: ['CPU', [-
 
 export class DeskScene {
   // part: how much of every course is done, from 0 to 1. names: show the names of the parts.
-  constructor(stage, part = {}, { names = false, press = null, land = [] } = {}) {
-    Object.assign(this, { stage, part, on: 0, mode: 'off', time: 0, fall: {} }); this.floor = -0.3; const root = this.root = new THREE.Group(); this.groups = {};
+  constructor(stage, part = {}, { names = false, press = null, land = [], gold = false } = {}) {
+    Object.assign(this, { stage, part, gold, on: 0, mode: 'off', time: 0, fall: {} }); this.floor = -0.3; const root = this.root = new THREE.Group(); this.groups = {};
     this.view = { at: [0.1, 0.9, 0.2], size: [12.4, 8.4], el: 0.72, az: -0.12 };
     const desk = box(13, 0.3, 9, mat('#c9a777', { roughness: 0.7 }), 0.14); desk.position.y = -0.15; root.add(desk);
     this.monitor(); this.keyboard(); this.mainboard(); this.cpu(); this.ram(); this.ssd(); this.gpu(); this.phone();
@@ -37,7 +37,7 @@ export class DeskScene {
     if (this.has('board')) { this.fan = new Motor(); this.fan.root.scale.setScalar(0.62); this.fan.root.position.set(0.55, 0.2, 0.1); g.add(this.fan.root); }
   }
   cpu() {
-    const g = this.group('cpu'), p = box(1.5, 0.14, 1.5, this.body('cpu', mat(DARK)), 0.04); p.position.set(-3.1, 0.3, 0.6); g.add(p); if (!this.part.cpu) return;
+    const g = this.group('cpu'), p = box(1.5, 0.14, 1.5, this.body('cpu', this.gold ? metal('#f0bb35') : mat(DARK)), 0.04); p.position.set(-3.1, 0.3, 0.6); if (this.gold) p.scale.set(1.24, 1.2, 1.24); g.add(p); if (!this.part.cpu) return;
     const at = Array.from({ length: 16 }, (_, i) => [-3.1 + (i % 4 - 1.5) * 0.31, 0.41, 0.6 + ((i >> 2) - 1.5) * 0.31]); this.lit = new THREE.MeshStandardMaterial({ color: '#f29a38', emissive: '#ff9a2e', emissiveIntensity: 0, roughness: 0.4 }); this.bits('cpu', g, at, () => box(0.26, 0.1, 0.26, this.lit, 0.03));
   }
   ram() { const g = this.group('ram'), m = this.body('ram', mat('#1f7f78')); for (const x of [-1.25, -0.75]) { const p = box(0.12, 0.85, 2.5, m, 0.03); p.position.set(x, 0.64, 0.6); g.add(p); } this.bits('ram', g, Array.from({ length: 8 }, (_, i) => [(i < 4 ? -1.25 : -0.75) - 0.09, 0.72, 0.6 + (i % 4 - 1.5) * 0.58]), () => box(0.08, 0.42, 0.42, mat(DARK), 0.02)); }
@@ -51,10 +51,12 @@ export class DeskScene {
   monitor() {
     const g = new THREE.Group(), back = box(6.2, 3.7, 0.22, mat(DARK, { roughness: 0.4 }), 0.1), foot = box(2, 0.12, 1.1, mat('#2b3844'), 0.05), neck = box(0.4, 1, 0.25, mat('#2b3844'), 0.05); back.position.y = 2.6; foot.position.y = 0.06; neck.position.set(0, 0.55, -0.1); g.add(back, foot, neck);
     const c = this.c = document.createElement('canvas'); c.width = 768; c.height = 448; this.map = new THREE.CanvasTexture(c); this.map.colorSpace = THREE.SRGBColorSpace; this.map.anisotropy = 8;
-    const s = new THREE.Mesh(new THREE.PlaneGeometry(5.86, 3.42), new THREE.MeshBasicMaterial({ map: this.map })); s.position.set(0, 2.6, 0.12); g.add(s); g.position.set(0.3, 0, -2.6); g.rotation.x = -0.05; this.root.add(g);
+    const s = new THREE.Mesh(new THREE.PlaneGeometry(5.86, 3.42), new THREE.MeshBasicMaterial({ map: this.map })); s.position.set(0, 2.6, 0.12); this.glassy = s; g.add(s); g.position.set(0.3, 0, -2.6); g.rotation.x = -0.05; this.root.add(g);
   }
   // mode: off, text (lines), or desktop (lines in a window).
   screen(mode, lines = []) { this.mode = mode; this.lines = lines; this.draw(); }
+  // Lets a program draw the whole screen itself.
+  paint(fn) { this.mode = 'program'; fn(this.c.getContext('2d')); this.map.needsUpdate = true; }
   draw() {
     const g = this.c.getContext('2d'), W = 768, H = 448, f = (s, w = 640) => { g.font = `${w} ${s}px Archivo, sans-serif`; }; g.textAlign = 'left';
     g.fillStyle = this.mode === 'desktop' ? '#2f69b8' : '#0c141b'; g.fillRect(0, 0, W, H);
@@ -69,7 +71,7 @@ export class DeskScene {
   }
   sync() {}
   tick(dt, t) {
-    this.button.tick(dt); this.now = (this.now || 0) + ((this.on ? 1 : 0) - (this.now || 0)) * Math.min(1, dt * 3);
+    this.each?.(dt); this.button.tick(dt); this.now = (this.now || 0) + ((this.on ? 1 : 0) - (this.now || 0)) * Math.min(1, dt * 3);
     if (this.fan) { this.fan.to = this.on ? 1 : 0; this.fan.tick(dt); } if (this.mobile) { this.mobile.to = this.has('modern') ? 1 : 0; this.mobile.tick(dt, t); }
     for (const w of this.wheels) w.rotation.z -= dt * 9 * this.now * (calm ? 0.2 : 1); if (this.lit) this.lit.emissiveIntensity = this.now * (0.7 + 0.3 * Math.sin(t * 6));
     for (const id in this.fall) { const g = this.groups[id]; this.fall[id] -= dt; const k = Math.min(1, Math.max(0, this.fall[id])); g.position.y = calm ? 0 : 5 * k * k; if (this.fall[id] <= 0) { g.position.y = 0; delete this.fall[id]; this.landed?.(id); } }

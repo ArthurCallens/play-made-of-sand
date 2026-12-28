@@ -10,6 +10,7 @@ import { wireUp } from './wiring.js';
 import { BoardScene } from './board.js';
 import { BLOCKS, cost, flows, gates, settle, waste } from './logic.js';
 import { LOGIC } from './designs.js';
+import { SOLUTIONS } from './solutions.js';
 import { CODE, HELLO, TIMES, program } from './program.js';
 import { regsProgram } from './regs.js';
 import { flowLevel, still as flowStill } from './pipeline.js';
@@ -28,6 +29,7 @@ import { PAY, PRICE, START, balance, buy, has, tells } from './credits.js';
 import { change, nice, specs } from './specs.js';
 import { DeskScene } from './pc.js';
 import { desk, opening } from './desk.js';
+import { keepsake, snake, wayBack } from './finale.js';
 import { BENCHES, SLOTS, benchOpen, inSlot, keyOf as slotKey, shopLevel, tableOf } from './workshop.js';
 import { first as firstTo, full, isOpen as opened, missing } from './locks.js';
 import { fromCode, toCode } from './moving.js';
@@ -92,11 +94,16 @@ function read() {
   return b;
 }
 
+// The website shows the end of the game with #the-end behind its address. It uses my own answers, and it keeps nothing, so the player's progress is safe.
+const DEMO = location.hash === '#the-end';
+const finishedSave = () => ({ ...blank(), atoms: true, intro: true, ended: true, design: {"n": [0, 3, 5, 14, 16, 18, 20, 29, 31, 34], "p": [0, 2, 4, 6, 14, 16, 19, 28, 30, 32, 34]}, done: { ...Object.fromEntries(STEPS.map(z => [z.id, true])), ...clone(SOLUTIONS), ...clone(LOGIC), power: ['++++++.', '+GGGGG-', '+------', '+GGGGG-', '++++++-', '.GGGGG-', '-------'] }, seen: Object.fromEntries(STEPS.map(z => [z.id, 1])) });
+addEventListener('hashchange', () => location.reload());
+
 const stage = new Stage($('view'), $('tags'));
 const game = window.game = {
-  stage, save: read(), draft: null, now: null, locked: false, jobs: [],
+  stage, save: DEMO ? finishedSave() : read(), draft: null, now: null, locked: false, jobs: [],
 
-  store() { try { localStorage.setItem(KEY, JSON.stringify(this.save)); } catch { /* storage is off */ } },
+  store() { if (DEMO) return; try { localStorage.setItem(KEY, JSON.stringify(this.save)); } catch { /* storage is off */ } },
   scene(s) { stage.drop(this.now); this.jobs = []; this.lock(false); this.now = s; if (!s) return; if (this.draft) s.sync(this.draft); stage.show(s); if (s.view) stage.view(s.view, !this.shown); this.shown = true; },
   // Only the crystals use this: a drawing keeps its own state.
   change(fn) { const d = clone(this.draft); fn(d); this.draft = d; this.now?.sync(d); Object.assign(this.save.design, { n: d.n, p: d.p }); this.store(); },
@@ -204,10 +211,10 @@ function home() {
   const S = game.save, course = courseNow(), levels = stepsOf(course), first = course.id === 'cpu'; game.goState = null; game.lock(false); closeSheet(); $('play').hidden = true; $('home').hidden = false; $('back').hidden = true; $('where').textContent = ''; document.body.classList.remove('chip');
   $('read').hidden = true; const next = nextOne(), shut = isShut(course), go = !next && !fresh() && MAIN.find(c => !isFull(c) && !isShut(c) && c !== course); game.shown = false; game.draft = null; game.look(null); game.toDesk = false; stage.color(BACK.crystal);
   // The start screen shows the player's own computer, as far as it is finished.
-  game.scene(new DeskScene(stage, parts()));
+  game.scene(new DeskScene(stage, parts(), { gold: isGold() }));
   $('courses').innerHTML = COURSES.map(c => { const n = finishedIn(c), all = sizeOf(c); const shut = isShut(c); return `<button data-id="${c.id}" class="${shut ? 'shut' : ''}" aria-pressed="${c === course}">${shut ? LOCK : c.icon}<b>${c.name}</b><small>${n === all ? '✓ Done' : shut ? 'Closed' : `${n} of ${all}`}</small></button>`; }).join('');
   $('courses').onclick = e => { const b = e.target.closest('button'); if (!b || b.dataset.id === course.id) return; wake(); sound.press(); S.course = b.dataset.id; game.store(); home(); };
-  $('begin').textContent = fresh() ? (S.intro ? 'Place your first atom' : 'Begin') : next ? `Next: ${next.name}` : go ? `Go to the ${go.name} course` : first ? 'Look inside your CPU' : 'You finished this course'; $('mine').parentNode.hidden = fresh(); $('mine').onclick = () => { wake(); sound.press(); deskView(); }; $('shop').onclick = () => { wake(); sound.press(); shop(); }; $('begin').onclick = () => { wake(); sound.press(); next || fresh() ? goOn() : go ? (S.course = go.id, game.store(), home()) : start(first ? step.tour : levels[0]); };
+  $('begin').textContent = fresh() ? (S.intro ? 'Place your first atom' : 'Begin') : next ? `Next: ${next.name}` : go ? `Go to the ${go.name} course` : MAIN.every(isFull) ? 'See your computer' : first ? 'Look inside your CPU' : 'You finished this course'; $('mine').parentNode.hidden = fresh(); $('mine').onclick = () => { wake(); sound.press(); deskView(); }; $('shop').onclick = () => { wake(); sound.press(); shop(); }; $('begin').onclick = () => { wake(); sound.press(); next || fresh() ? goOn() : go ? (S.course = go.id, game.store(), home()) : MAIN.every(isFull) ? deskView() : start(first ? step.tour : levels[0]); };
   const card = (id, name, on, up, hue, small, gold) => on ? `<button data-id="${id}" style="--card:${hue}" class="${gold ? 'top' : ''}"><img alt="" data-pic="${id}"${ready(id) ? ` src="${ready(id)}"` : ''}><b>${name}</b><small>${small}</small></button>` : `<button data-id="${id}" class="${up ? 'next' : id === 'atoms' || isOpen(step[id]) ? 'todo' : 'todo shut'}">${up || id === 'atoms' || isOpen(step[id]) ? '' : LOCK}<b>${name}</b><small>${small}</small></button>`;
   $('shelf').innerHTML = (first ? card('atoms', 'Atoms', S.atoms, fresh(), BACK.crystal, S.atoms ? `${crystal('n', S.design.n).active} electrons` : 'Start here', S.atoms && crystal('n', S.design.n).active === BEST.n) : '')
     + levels.map(z => { const d = S.done[z.id], n = d && count(z, d), up = !fresh() && next === z; return card(z.id, z.name, !!d, up, color(z), d ? (n ? `${n} ${z.kind === 'draw' ? 'pieces' : n === 1 ? 'gate' : 'gates'}` : KINDS[z.kind] || 'Done') : up ? 'Up next' : `Level ${numberOf(z)}`, n && n <= z.best); }).join('');
@@ -224,15 +231,22 @@ function home() {
 }
 
 // ---- the player's own computer ----
+const isGold = () => COURSES.every(isFull); // Every level and every challenge.
 const parts = () => Object.fromEntries(MAIN.map(c => [c.id, finishedIn(c) / sizeOf(c)]));
 function deskView() {
   game.draft = null; game.back = null; game.toDesk = false; game.shown = false;
-  desk(game, { open: (over, title) => open(over, title, BACK.crystal), parts, home, name: id => step[id].name, start: id => { start(step[id]); if (isOpen(step[id])) game.toDesk = true; }, course: id => { game.save.course = id; game.store(); home(); }, party: () => party(true), ending });
+  desk(game, { gold: isGold(), prize, open: (over, title) => open(over, title, BACK.crystal), parts, home, name: id => step[id].name, start: id => { start(step[id]); if (isOpen(step[id])) game.toDesk = true; }, course: id => { game.save.course = id; game.store(); home(); }, party: () => party(true), ending });
+}
+// The three things that a player gets for finishing the game.
+function prize(k) {
+  const view = { open: (over, title) => open(over, title, BACK.crystal), parts, gold: isGold() };
+  if (k === 'snake') return snake(game, { ...view, back: deskView }); if (k === 'back') return wayBack(game, { ...view, still: id => still(step[id]), then: () => { deskView(); prize('keep'); } });
+  keepsake(game, { sheet, close: closeSheet, gold: view.gold, hues: [game.save.atoms && '#d9b34a', ...STEPS.map(z => (game.save.done[z.id] ? z.hue : null))], done: () => { if (game.now?.part && !$('play').hidden) return; deskView(); } });
 }
 function ending(n) {
   const extra = STEPS.filter(z => z.course.extra), left = extra.filter(z => !game.save.done[z.id]).length;
-  sheet(`<h2 id="sheet-title">You built a whole computer</h2><p>You began with one atom in a crystal of sand. You drew a switch, made a gate from it, and turned gates into a processor. Then you gave it a memory, a storage, a screen and an operating system.</p><div class="count"><p>Your processor has <b>${big(n.gates)} gates</b>, so ${big(n.gates * 4)} transistors. It could follow ${nice.speed(n.speed)} orders per second.</p></div><p>A real processor has billions of transistors, but it has no secrets for you anymore. Everything in it is something that you have made yourself.</p>${left ? `<button class="fix" data-do="extra"><b>Try the challenges</b><span>There ${left === 1 ? 'is 1 hard puzzle' : `are ${left} hard puzzles`} left for you.</span></button>` : ''}<button class="fix" data-do="shop"><b>Go to the workshop</b><span>Build your own circuits and programs, without a task.</span></button><div class="row"><button class="main" data-do="no">Look at my computer</button></div>`,
-    { no: closeSheet, shop: () => { closeSheet(); shop(); }, extra: () => { closeSheet(); game.save.course = 'extra'; game.store(); home(); } });
+  sheet(`<h2 id="sheet-title">You built a whole computer</h2><p>You began with one atom in a crystal of sand. You drew a switch, made a gate from it, and turned gates into a processor. Then you gave it a memory, a storage, a screen and an operating system.</p><div class="count"><p>Your processor has <b>${big(n.gates)} gates</b>, so ${big(n.gates * 4)} transistors. It could follow ${nice.speed(n.speed)} orders per second.</p></div><p>A real processor has billions of transistors, but it has no secrets for you anymore. Everything in it is something that you have made yourself.</p>${left ? `<button class="fix" data-do="extra"><b>Try the challenges</b><span>There ${left === 1 ? 'is 1 hard puzzle' : `are ${left} hard puzzles`} left for you.</span></button>` : ''}<button class="fix" data-do="shop"><b>Go to the workshop</b><span>Build your own circuits and programs, without a task.</span></button><div class="row"><button class="soft" data-do="no">Later</button><button class="main" data-do="back">Look back</button></div>`,
+    { no: () => { closeSheet(); deskView(); }, back: () => { closeSheet(); prize('back'); }, shop: () => { closeSheet(); shop(); }, extra: () => { closeSheet(); game.save.course = 'extra'; game.store(); home(); } });
 }
 function creditsSheet() { sheet(`<h2 id="sheet-title">${money() < 0 ? purse() : `You have ${coins(money())}`}</h2><p>You earn credits by playing, and you can spend them on hints and solutions. They never cost real money.</p><table class="orders"><tr><th>You earn</th><th></th></tr>${[['A new level', PAY.done], ['The best answer that I know', `${PAY.best} more`], ['A finished course', `${PAY.course} more`], ['A challenge', PAY.extra]].map(([a, b]) => `<tr><td>${a}</td><td><b>${b}</b></td></tr>`).join('')}<tr><th>You pay</th><th></th></tr>${[['The first hint', PRICE[1]], ['The second hint', PRICE[2]], ['The solution', PRICE[3]]].map(([a, b]) => `<tr><td>${a}</td><td><b>${b}</b></td></tr>`).join('')}</table><p class="small">You started with ${START} credits. You can always take the solution of a level where you are stuck, even when you do not have enough. You then earn back what you owe.</p><div class="row"><button class="main" data-do="no">Back</button></div>`, { no: closeSheet }); }
 
@@ -274,11 +288,11 @@ const big = n => n.toLocaleString('en-US');
 // When the last open level of a chapter is done, say so.
 function chapterDone(z) {
   const c = z.course, [a, b] = progress(z.chapter), after = c.chapters[c.chapters.indexOf(z.chapter) + 1]; if (a !== b) return ''; const whole = isFull(c), other = MAIN.find(x => !isFull(x));
-  return `<p class="chapter" style="--card:${z.hue}"><b>${whole ? `${c.full}: course complete` : c.extra ? `${z.chapter.title}: both challenges solved` : `${z.chapter.title}: chapter complete`}</b>${whole && c.extra ? 'You solved the hardest puzzles of this game.' : whole ? `Its part is ready for your computer. ` + (other ? `${c === MAIN[0] ? 'All the other courses are open now, except the last one' : other === MAIN[MAIN.length - 1] ? 'Now the last course is open' : 'You can choose the next course on the start screen'}. Two challenges have opened too.` : 'You finished all courses, and the last two challenges are open.') : after ? (c.extra ? `The next two are about this: ${after.title}.` : `The next chapter is ${after.title}.`) : ''}</p>`;
+  return `<p class="chapter" style="--card:${z.hue}"><b>${whole ? `${c.full}: course complete` : c.extra ? `${z.chapter.title}: both challenges solved` : `${z.chapter.title}: chapter complete`}</b>${whole && c.extra ? `You solved the hardest puzzles of this game.${isGold() ? ' There is something new in your computer.' : ''}` : whole ? `Its part is ready for your computer. ` + (other ? `${c === MAIN[0] ? 'All the other courses are open now, except the last one' : other === MAIN[MAIN.length - 1] ? 'Now the last course is open' : 'You can choose the next course on the start screen'}. Two challenges have opened too.` : 'You finished all courses, and the last two challenges are open.') : after ? (c.extra ? `The next two are about this: ${after.title}.` : `The next chapter is ${after.title}.`) : ''}</p>`;
 }
 function party(top) { sound.stars(top ? 3 : 2); if (top && !calm) for (let i = 0; i < 8; i++) setTimeout(() => stage.burst([(Math.random() - 0.5) * 8, 1.5 + Math.random(), (Math.random() - 0.5) * 3.5], ['#f8c437', '#1f86e6', '#ee7599', '#fff'][i % 4], 24, 0.12, 6), i * 160); }
 // Where to go after a level: a finished course first puts its part in the computer.
-const partReady = z => !z.course.extra && isFull(z.course) && !game.save.placed?.includes(z.course.id);
+const partReady = z => (z.course.extra ? isGold() : isFull(z.course)) && !game.save.placed?.includes(z.course.id);
 // What the player gets to read after a level, and where to go from there.
 // z: the level, n: what it costs now, unit: of what, extra: more about the size, figure: a drawing, fix: earlier work that could be better.
 function finished(z, { n, unit, extra = '', figure = '', fix = [], last = false, gain = '' }) {
