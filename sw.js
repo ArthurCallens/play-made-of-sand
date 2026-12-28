@@ -8,6 +8,7 @@ self.addEventListener('message', e => { if (!Array.isArray(e.data)) return; e.wa
 self.addEventListener('fetch', e => {
   const { request: r } = e; if (r.method !== 'GET' || !(ours(r.url) || FIXED.test(r.url))) return;
   // Libraries and fonts never change, so the copy comes first. The game itself is always taken fresh when there is internet.
+  // no-cache asks the website if a file has changed, so that old and new files never get mixed after an update.
   if (FIXED.test(r.url)) return e.respondWith((async () => (await caches.match(r.url)) || keep(r, await fetch(r)))());
-  e.respondWith((async () => { try { return await keep(r, await fetch(r)); } catch (x) { const c = await caches.match(r, { ignoreSearch: true }) || (r.mode === 'navigate' && await caches.match(self.registration.scope, { ignoreSearch: true })); if (c) return c; throw x; } })());
+  e.respondWith((async () => { try { return await keep(r, await fetch(r, { cache: 'no-cache' })); } catch (x) { const c = await caches.match(r, { ignoreSearch: true }) || (r.mode === 'navigate' && await caches.match(self.registration.scope, { ignoreSearch: true })); if (c) return c; throw x; } })());
 });
