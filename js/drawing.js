@@ -47,7 +47,7 @@ export class FloorScene {
     const glass = box(0.62, 0.07, 1.02, jelly('#f3efe0', 0.85), 0.02); glass.position.y = TILE + 0.04; line.add(glass);
     const mid = box(0.44, 0.16, 0.44, pm, 0.05); mid.position.y = TILE + 0.16; line.add(mid);
     const arms = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([a, b]) => { const s = box(a ? 0.34 : 0.4, 0.15, a ? 0.4 : 0.34, pm, 0.02); s.position.set(a * 0.34, TILE + 0.16, b * 0.34); line.add(s); return { s, a, b }; });
-    return { i, x, z, pad, g, base, line, glass, arms, pm, ch: '.', gate: false, pop: 0, color: new THREE.Color('#fff') };
+    return { i, x, z, pad, g, base, line, glass, arms, pm, ch: '.', gate: false, pop: 0, rise: 0, color: new THREE.Color('#fff') };
   }
   pad(i, ch, x, z) {
     if (isInput(ch)) {
@@ -92,8 +92,8 @@ export class FloorScene {
       } else {
         const [px, pz] = this.at(pads(l.a)[0]); y = pz; if (twin) x = xl + 0.95; lay(GOLD, 0.06, [[px, pz, 0.2], [x - 0.25, pz]], light); lay(DARK, 0, [[x + 0.25, pz], [xo, pz], [xo, zb], minusEnd], light);
       }
-      o.root.position.set(x, l.phone ? -0.2 : -0.1, y); root.add(o.root); const name = { L: '1', M: '0' }[l.id];
-      const tag = this.on.start && this.stage.tag('', [x + (phone ? 0 : 0.1), 0, y + (phone ? 1.35 : 0.85)], this, 'amp'); return { ...l, o, tag, name: twin ? name : '' };
+      o.root.position.set(x, l.phone ? -0.2 : -0.1, y); root.add(o.root); const name = twin ? { L: '1', M: '0' }[l.id] : z.lamps.length > 1 ? { L: '1', M: '2' }[l.id] : '';
+      const tag = this.on.start && this.stage.tag('', [x + (phone ? 0 : 0.1), 0, y + (phone ? 1.35 : 0.85)], this, 'amp'); return { ...l, o, tag, name };
     });
   }
 
@@ -111,16 +111,16 @@ export class FloorScene {
   sync(d) {
     this.d = d; this.state = run(this.z, d, this.now); const s = this.state; this.live = [];
     for (const t of this.tiles) { if (!t) continue; const ch = t.pad ? '.' : d.floor[t.i], gate = d.gate[t.i] === 'g';
-      if (ch !== t.ch || gate !== t.gate) t.pop = 1; t.ch = ch; t.gate = gate; t.base.visible = ch !== '.'; t.line.visible = gate;
+      const fresh = t.ch === '.' && ch !== '.'; if (fresh) t.pop = 1; if (gate && !t.gate) t.rise = 1; t.ch = ch; t.gate = gate; t.base.visible = ch !== '.'; t.line.visible = gate;
       if (ch !== '.') {
         // Under a gate the silicon stays the other kind until the gate calls the carriers in.
         const chan = gate && ch !== 'm'; t.color.copy(PAINT[chan && s.off[t.i] ? (ch === 'n' ? 'p' : 'n') : ch]); if (chan) t.color.lerp(C(s.off[t.i] ? '#fff' : ch === 'n' ? '#2fd0ff' : '#ff4f86'), s.off[t.i] ? 0.45 : 0.35);
-        t.base.material.metalness = ch === 'm' ? 0.8 : 0; if (!(chan && s.off[t.i])) this.live.push(t.i);
+        t.base.material.metalness = ch === 'm' ? 0.8 : 0; if (fresh) t.base.material.color.copy(t.color); if (!(chan && s.off[t.i])) this.live.push(t.i);
       }
       if (gate) { t.glass.visible = ch !== '.'; t.glass.rotation.y = 0; const wide = d.gate[t.i - 1] === 'g' && t.i % this.w || d.gate[t.i + 1] === 'g' && (t.i + 1) % this.w; t.glass.rotation.y = wide ? Math.PI / 2 : 0; }
       for (const a of t.arms) { const j = t.i + a.a + a.b * this.w, near = around(this.z, t.i).includes(j); a.s.visible = near && (d.gate[j] === 'g' || isInput(padAt(this.z, j))); }
     }
-    this.lamps.forEach(l => { const I = s.light[l.id]; l.I = I; l.o.to = Math.min(1, Math.abs(I) / this.z.need) ** 1.6 * (l.phone && I < 0 ? 0.25 : 1); if (!l.tag) return; const want = this.want?.[l.id], short = want && I * want < this.z.need; l.tag.el.textContent = l.name && !short ? `Lamp ${l.name}` : `${Math.abs(I) < 0.005 ? '0' : I.toFixed(2).replace('-', l.phone ? '−' : '')}${short ? ` of ${this.z.need}` : ''} mA`; l.tag.el.className = `tag amp ${want === undefined ? '' : (want ? I * want >= this.z.need : Math.abs(I) <= (this.z.dark ?? this.z.need * 0.1)) ? 'good' : 'bad'}`; });
+    this.lamps.forEach(l => { const I = s.light[l.id]; l.I = I; l.o.to = Math.min(1, Math.abs(I) / this.z.need) ** 1.6 * (l.phone && I < 0 ? 0.25 : 1); if (!l.tag) return; const want = this.want?.[l.id], short = want && I * want < this.z.need; l.tag.el.textContent = l.name && !short ? `Lamp ${l.name}` : `${l.name ? `Lamp ${l.name}: ` : ''}${Math.abs(I) < 0.005 ? '0' : I.toFixed(2).replace('-', l.phone ? '−' : '')}${short ? ` of ${this.z.need}` : ''} mA`; l.tag.el.className = `tag amp ${want === undefined ? '' : (want ? I * want >= this.z.need : Math.abs(I) <= (this.z.dark ?? this.z.need * 0.1)) ? 'good' : 'bad'}`; });
     const up = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -Math.PI / 2), m4 = new THREE.Matrix4(), one = new THREE.Vector3(1, 1, 1), count = [0, 0];
     for (const b of s.borders) { const k = b.on ? 1 : 0, [ax, az] = this.at(b.p), [cx, cz] = this.at(b.n); if (count[k] < 60) this.signs[k].setMatrixAt(count[k]++, m4.compose(new THREE.Vector3((ax + cx) / 2, TOP + TILE + 0.03, (az + cz) / 2), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), -Math.atan2(cz - az, cx - ax)).multiply(up), one)); }
     this.signs.forEach((m, k) => { m.count = count[k]; m.instanceMatrix.needsUpdate = true; });
@@ -136,7 +136,7 @@ export class FloorScene {
 
   tick(dt, t) {
     const s = this.state; if (!s) return;
-    for (const k of this.tiles) { if (!k) continue; k.pop = Math.max(0, k.pop - dt * 4); const p = 1 + 0.35 * Math.sin(k.pop * Math.PI) * (calm ? 0 : 1); k.g.scale.set(1, p, 1); k.base.material.color.lerp(k.color, Math.min(1, dt * 14)); if (k.gate) { const on = this.lineOn?.(k.i); k.pm.emissive.set(on ? INPUT[on] : '#000'); k.pm.emissiveIntensity = on ? 0.75 : 0; } }
+    for (const k of this.tiles) { if (!k) continue; if (k.pop || k.rise) { this.stage.moving = true; k.pop = calm ? 0 : Math.max(0, k.pop - dt * 6); k.rise = calm ? 0 : Math.max(0, k.rise - dt * 6); k.base.scale.y = 1 - 0.6 * k.pop ** 2; k.base.position.y = TILE / 2 * k.base.scale.y; k.line.scale.y = 1 - 0.3 * k.rise ** 2; } k.base.material.color.lerp(k.color, Math.min(1, dt * 14)); if (k.gate) { const on = this.lineOn?.(k.i); k.pm.emissive.set(on ? INPUT[on] : '#000'); k.pm.emissiveIntensity = on ? 0.75 : 0; } }
     for (const p of this.pads) if (p?.cap) { const on = this.now[p.ch]; p.cap.position.y += (TOP + (on ? 0.22 : 0.34) - p.cap.position.y) * Math.min(1, dt * 18); p.cap.material.emissiveIntensity = on ? 0.5 : 0; }
     this.battery.rotation.y += ((this.now.flip ? Math.PI : 0) - this.battery.rotation.y) * Math.min(1, dt * 9);
     this.e.begin(this.stage.camera); this.o.begin(this.stage.camera);

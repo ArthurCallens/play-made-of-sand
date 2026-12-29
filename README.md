@@ -120,3 +120,13 @@ Add it to `LEVELS` and `WORDS` in `js/logic.js`, and one working design to `js/d
 ## How true is it?
 
 It is a real circuit solver on a grid: resistance per square, junctions with a 0.7 V drop, and gates that switch blue on and pink off. Simplified: there is one strength of doping and no breakdown, holes move at half the speed of electrons (really about a third), a transistor is fully on or off, and any gate line needs only to touch its button. `BEST` is the smallest drawing the search found, not a proof that none is smaller.
+
+## Privacy
+
+The game has no accounts, no ads and no tracking. The progress stays in the browser of the player. The page loads `three.js` from jsDelivr and the font from Google Fonts, so those two services see the address of the visitor, as with any website that uses them.
+
+## Rights
+
+The game, its texts and its levels are © 2026 Arthur Callens, all rights reserved. You may play it for free. Please ask before you copy or change it.
+
+The game uses [three.js](https://threejs.org) (MIT license) and the font [Archivo](https://github.com/Omnibus-Type/Archivo) (SIL Open Font License).

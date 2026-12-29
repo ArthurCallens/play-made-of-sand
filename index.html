@@ -3,6 +3,18 @@
 <head>
 <meta charset="utf-8">
 <title>Made of Sand</title>
+<meta name="description" content="A free 3D puzzle game. Build your own computer, from the first atom to the program on the screen. You do not need to know anything beforehand.">
+<link rel="canonical" href="https://arthurcallens.github.io/play-made-of-sand/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Made of Sand">
+<meta property="og:title" content="Made of Sand: build a computer from atoms">
+<meta property="og:description" content="A free 3D puzzle game. Build your own computer, from the first atom to the program on the screen. You do not need to know anything beforehand.">
+<meta property="og:url" content="https://arthurcallens.github.io/play-made-of-sand/">
+<meta property="og:image" content="https://arthurcallens.github.io/play-made-of-sand/icons/preview.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="A NAND gate drawn on silicon, with electrons running through it">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="claude:search" content="Made of Sand is a 3D puzzle game that explains how a computer chip works, for people who know nothing about electronics. The player places atoms in a crystal, builds a see-through diode and transistor, and draws circuits on silicon with a finger. The NAND gate they draw becomes a block for logic, adders, memory and finally a working processor that runs their own program. There are eight courses: CPU, modern chips, GPU, RAM, SSD, motherboard, software and the whole computer, with 153 levels, and 16 optional challenges. Every finished course puts a part in the player's own computer, which starts at the end. Players earn credits for hints by playing, and there is a workshop to build freely. At the end of the CPU course, the player can zoom into a map of a whole processor, down to the atoms. Clean workbench look. Similar to KOHCTPYKTOP, NandGame and Turing Complete.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#e8e4d8">
@@ -112,8 +124,9 @@
   <div id="more"></div>
 </main>
 <div id="cover" hidden><section id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title"></section></div>
-<noscript>This game needs JavaScript.</noscript>
-<script>setTimeout(() => { const b = document.getElementById("begin"); if (!window.game) { b.textContent = "It did not load. Tap to try again"; b.onclick = () => location.reload(); } }, 15000);</script>
+<noscript>This game needs JavaScript. Switch it on in your browser and open the page again.</noscript>
+<script>/* Without 3D graphics nothing can start, so say that at once. */ { const c = document.createElement("canvas"); if (!c.getContext("webgl2")) { window.no3d = true; document.getElementById("lead").textContent = "This game needs 3D graphics, and your browser does not offer them now. Try another browser, or switch on hardware acceleration in the settings of this one."; const b = document.getElementById("begin"); b.textContent = "Try again"; b.onclick = () => location.reload(); } }</script>
+<script>setTimeout(() => { const b = document.getElementById("begin"); if (!window.game && !window.no3d) { b.textContent = "It did not load. Tap to try again"; b.onclick = () => location.reload(); } }, 15000);</script>
 <script type="module" src="js/main.js"></script>
 </body>
 </html>

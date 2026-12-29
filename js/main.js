@@ -110,7 +110,8 @@ const game = window.game = {
   change(fn) { const d = clone(this.draft); fn(d); this.draft = d; this.now?.sync(d); Object.assign(this.save.design, { n: d.n, p: d.p }); this.store(); },
 
   // ---- panel pieces ----
-  say(html) { if ($('say').innerHTML !== html) $('say').innerHTML = html; this.fit(); },
+  // Within a level, the text box does not shrink for one line less. Otherwise the picture would jump all the time.
+  say(html) { const s = $('say'); if (this.sayIn !== this.now || this.sayW !== innerWidth) { this.sayIn = this.now; this.sayW = innerWidth; s.style.minHeight = ''; } if (s.innerHTML !== html) s.innerHTML = html; const was = parseFloat(s.style.minHeight) || 0; s.style.minHeight = ''; const need = s.offsetHeight; s.style.minHeight = `${was - need > 30 ? need : Math.max(was, need)}px`; this.fit(); },
   fit() { cancelAnimationFrame(this.fitting); this.fitting = requestAnimationFrame(() => stage.refit()); },
   body(...els) { $('body').replaceChildren(...els.filter(Boolean)); this.fit(); },
   go(label, on = true, fn) { const b = $('go'); this.goState = [label, on, fn]; if (this.locked) return; b.hidden = !label; b.textContent = label || ''; b.disabled = !on; b.classList.toggle('ask', on === 'ask'); b.onclick = fn; this.fit(); },
@@ -133,8 +134,8 @@ const game = window.game = {
   look(fn) { $('look').hidden = !fn; $('look').onclick = fn; }, atomsDone() { game.save.atoms = true; game.store(); sound.stars(2); goOn(); },
 };
 stage.each = dt => game.each(dt);
-// On the start screen and behind a text, the scene does not have to be as smooth as while playing.
-let covered = 0; stage.lazy = () => { if ($('cover').hidden) covered = 0; else covered ||= performance.now(); return !game.jobs.length && (!$('home').hidden || (covered && performance.now() - covered > 1600)); };
+// On the start screen, about 30 pictures per second are enough. Behind a text the scene stays as smooth as while playing.
+stage.lazy = () => !game.jobs.length && !$('home').hidden;
 // ---- moving between places ----
 // Levels open one after another, see locks.js. The website opens everything at once with #all-levels behind its address, to look around.
 const ALL = location.hash === '#all-levels', isOpen = z => ALL || opened(COURSES, z, game.save);

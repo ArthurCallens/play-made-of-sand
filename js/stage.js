@@ -118,7 +118,7 @@ export class Stage {
   // at: when the screen shows this picture. The time that has passed is measured with it, because it is steadier than the clock.
   frame(at) {
     // Never more than about 60 pictures per second, also on a screen that can show 120. That saves the battery.
-    const t = at ?? performance.now(), gone = t - this.last; if (at && gone < 11) return; const lazy = !!at && this.lazy?.() && this.settled(); if (lazy && gone < 46) return; const dt = Math.max(0, Math.min(0.05, gone / 1000));
+    const t = at ?? performance.now(), gone = t - this.last; if (at && gone < 11) return; const lazy = !!at && this.lazy?.() && this.settled(); if (lazy && gone < 28) return; const dt = Math.max(0, Math.min(0.05, gone / 1000));
     if (!lazy) this.keepPace(gone);
     this.last = t;
     if (document.hidden) return;
@@ -130,7 +130,7 @@ export class Stage {
     for (const s of this.scenes) s.tick(dt, this.time);
     this.tickBits(dt);
     if (this.waiting.length) this.takeStill(this.waiting.shift());
-    this.renderer.shadowMap.needsUpdate = this.odd = !this.odd;
+    this.odd = !this.odd; this.renderer.shadowMap.needsUpdate = this.odd || this.moving; this.moving = false; // Something new needs its shadow at once.
     this.renderer.render(this.scene, this.camera);
     this.placeTags();
   }
@@ -154,6 +154,7 @@ export class Stage {
     this.scenes.delete(scene); this.scene.remove(scene.root);
     // Free the memory on the graphics chip. Anything that is shared goes back up by itself when it is drawn again.
     scene.root.traverse(o => { if (o.geometry && !o.geometry.shared) o.geometry.dispose(); if (o.isInstancedMesh) o.dispose(); for (const m of [o.material].flat()) for (const t of Object.values(m || {})) if (t?.isTexture) t.dispose(); });
+    scene.free?.();
     this.pickables = this.pickables.filter(p => p.scene !== scene);
     for (const tag of [...this.tags]) if (tag.scene === scene) this.untag(tag);
   }

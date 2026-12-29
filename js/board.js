@@ -48,8 +48,9 @@ export class BoardScene {
     this.cells = Array.from({ length: CELLS }, (_, c) => { const x = (c % COLS - 1) * DX, z = (((c / COLS) | 0) - (ROWS - 1) / 2) * DZ, pad = box(CW, 0.03, CH, mat('#287561', { roughness: 0.6 }), 0.01), edge = box(CW + 0.09, 0.02, CH + 0.09, mat('#a9cfc3', { roughness: 0.7 }), 0.01); pad.position.set(x, TOP - 0.035, z); edge.position.set(x, TOP - 0.045, z); base.add(pad, edge); return { c, x, z, pad: base, edge: base, block: '', g: null, pop: 0 }; }); fuse(base); this.faces = {};
     const tag = (t, at, cls) => on.start && stage.tag(t, at, this, cls);
     this.inputs = spread(lv.in.length, Math.min(2.4, 6.4 / Math.max(1, lv.in.length - 1))).map((z, i) => { const k = lv.in[i], b = new PushButton(HUES[i], 0.42); b.root.position.set(-EDGE, TOP - 0.05, z); root.add(b.root); tag(k, [-EDGE, 0.55, z], `cap mid${k.length > 2 ? ' long' : ''}`); return { k, z, b }; });
-    this.outputs = spread(lv.out.length, lv.out.length > 3 ? 2.05 : 2.5).map((z, i) => { const k = lv.out[i], o = lv.num ? new Screen() : new Lamp(0.8); o.root.position.set(EDGE + 0.05, TOP - 0.05, z); root.add(o.root); if (lv.out.length > 1) tag(k, [EDGE + 0.05, 0.1, z + 0.85], 'worth'); return { k, z, o }; });
+    this.outputs = spread(lv.out.length, lv.out.length > 3 ? 2.05 : 2.5).map((z, i) => { const k = lv.out[i], o = lv.num ? new Screen() : new Lamp(0.8); o.root.position.set(EDGE + 0.05, TOP - 0.05, z); root.add(o.root); if (lv.out.length > 1) tag(!lv.num && k.length < 3 ? `Lamp ${k}` : k, [EDGE + 0.05, 0.1, z + 0.85], 'worth'); return { k, z, o }; });
     Object.assign(this, SHAPES ||= shapes()); this.mats = { 1: new THREE.MeshStandardMaterial({ color: '#ffc62e', emissive: '#ffab00', emissiveIntensity: 0.75, roughness: 0.4 }), 0: new THREE.MeshStandardMaterial({ color: '#0c2423', roughness: 0.5 }), dim: new THREE.MeshStandardMaterial({ color: '#3b7d6d', roughness: 0.9 }) }; this.nets = []; this.inks = NETS.map(c => [new THREE.MeshStandardMaterial({ color: new THREE.Color(c).lerp(new THREE.Color(DULL), 0.66), roughness: 0.8 }), new THREE.MeshStandardMaterial({ color: c, roughness: 0.4, emissive: c, emissiveIntensity: 0.28 })]);
+    this.toPrint = (on.start && lv.use || []).filter(b => SHAPE[b] || (b === 'nand' && this.own)); if (this.toPrint.length) { const g = this.pack(this.toPrint[0]); g.scale.setScalar(0.01); g.position.y = TOP - 0.4; root.add(g); } // A tiny one inside the board, so the graphics chip has already seen a block when you place the first one.
     this.pins = new Map(); this.wires = []; this.dots = new Swarm('e', 160, 0.115); root.add(this.dots.mesh); this.layer = new THREE.Group(); root.add(this.layer); this.key = '';
     const hit = new THREE.Mesh(new THREE.BoxGeometry(13.4, 0.2, 9.4), new THREE.MeshBasicMaterial({ visible: false })); hit.position.y = TOP; root.add(hit);
     if (on.start) stage.pick(hit, this, { down: (_, e) => { const p = this.point(e); if (p) on.start(p); }, move: e => { const p = this.point(e); if (p) on.move(p); }, up: () => on.end() });
@@ -87,9 +88,16 @@ export class BoardScene {
     if (!id) this.focus = null; else { const c = id.split(/[:.]/)[0], pin = /[:.]/.test(id) || this.pins.has(id); this.focus = new Set(this.nets.filter(n => (pin ? n.from === id || n.to.includes(id) : n.from.startsWith(`${c}:`) || n.to.some(t => t.startsWith(`${c}.`)))).map(n => n.from)); if (!this.focus.size) this.focus = null; }
     this.paint();
   }
+  top(block) { return this.faces[block] ||= new THREE.MeshStandardMaterial({ map: face(block, block === 'nand' ? this.own : null), roughness: 0.45 }); }
+  // Also the prints of blocks that were never placed.
+  free() { for (const m of Object.values(this.faces)) m.map.dispose(); }
+  // One block with its legs, without a place yet.
+  pack(block) {
+    const g = new THREE.Group(), leg = metal('#c3cbd3'), b = box(CW, 0.42, CH, mat(PACK, { roughness: 0.5 }), 0.06), top = new THREE.Mesh(new THREE.PlaneGeometry(CW * 0.9, CH * 0.88), this.top(block)); b.position.y = 0.21; top.rotation.x = -Math.PI / 2; top.position.y = 0.425; g.add(b, top); for (let i = 0; i < 5; i++) for (const e of [-1, 1]) { const l = box(0.12, 0.1, 0.2, leg, 0.02); l.position.set((i - 2) * 0.28, 0.08, e * (CH / 2 + 0.06)); g.add(l); } fuse(g); return g;
+  }
   chip(c, block) {
     if (c.g) { this.root.remove(c.g); c.g.traverse(o => { if (o.isMesh) o.geometry.dispose(); }); c.g = null; } c.block = block; if (!block) return;
-    const g = c.g = new THREE.Group(), leg = metal('#c3cbd3'), b = box(CW, 0.42, CH, mat(PACK, { roughness: 0.5 }), 0.06), top = new THREE.Mesh(new THREE.PlaneGeometry(CW * 0.9, CH * 0.88), this.faces[block] ||= new THREE.MeshStandardMaterial({ map: face(block, block === 'nand' ? this.own : null), roughness: 0.45 })); b.position.y = 0.21; top.rotation.x = -Math.PI / 2; top.position.y = 0.425; g.add(b, top); for (let i = 0; i < 5; i++) for (const e of [-1, 1]) { const l = box(0.12, 0.1, 0.2, leg, 0.02); l.position.set((i - 2) * 0.28, 0.08, e * (CH / 2 + 0.06)); g.add(l); } fuse(g);
+    const g = c.g = this.pack(block);
     g.position.set(c.x, TOP - 0.02, c.z); c.pop = 1; this.root.add(g);
   }
   labels() {
@@ -118,7 +126,9 @@ export class BoardScene {
   }
   glow(src) { this.want = src; }
   tick(dt, t) {
-    for (const c of this.cells) if (c.g) { c.pop = Math.max(0, c.pop - dt * 4); const s = 1 + (calm ? 0 : 0.2 * Math.sin(c.pop * Math.PI)); c.g.scale.setScalar(s); }
+    for (const c of this.cells) if (c.g) { if (c.pop) { this.stage.moving = true; c.pop = calm ? 0 : Math.max(0, c.pop - dt * 6); c.g.scale.setScalar(1 - 0.16 * c.pop ** 2); } }
+    // Print the blocks of this level beforehand, one per picture, so the first one does not hold up the game.
+    if (this.toPrint.length) this.stage.renderer.initTexture(this.top(this.toPrint.shift()).map);
     for (const i of this.inputs) i.b.tick(dt); for (const o of this.outputs) o.o.tick(dt, t);
     for (const q of this.pins.values()) { const s = this.want !== undefined && q.src === this.want ? 1.35 + (calm ? 0 : 0.2 * Math.sin(t * 7)) : 1; q.m.scale.setScalar(s); }
     this.dots.begin(this.stage.camera); for (const w of this.wires) w.s.tick(dt, this.dots, w.path, w.on ? Math.min(7, w.long * 0.8) : 0, 1.5 / Math.max(1.5, w.long)); this.dots.end();

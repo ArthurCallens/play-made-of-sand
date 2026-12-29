@@ -8,7 +8,7 @@ const state = (keys, now) => (keys.length > 1 && keys.every(k => now[k] === now[
 export function wrongDrawing(z, result, i) {
   const { wrong } = result.cases[i], { now } = z.cases[i]; if (!wrong) return '';
   const l = z.lamps.find(x => x.id === wrong.lamp), upper = l.id === 'L', bit = l.a === 'Q' || l.b === 'Q';
-  const name = l.phone ? 'the phone' : l.fan ? 'the fan' : bit ? `lamp ${upper ? 1 : 0}` : z.lamps.length > 1 ? `the ${upper ? 'upper' : 'lower'} lamp` : 'the lamp', does = l.phone ? 'charge' : l.fan ? 'turn' : 'shine';
+  const name = l.phone ? 'the phone' : l.fan ? 'the fan' : bit ? `lamp ${upper ? 1 : 0}` : z.lamps.length > 1 ? `lamp ${upper ? 1 : 2}` : 'the lamp', does = l.phone ? 'charge' : l.fan ? 'turn' : 'shine';
   const when = 'flip' in now ? (now.flip ? 'When the battery is turned around' : 'When plus is on the left') : 'A' in now ? `When ${state(['A', 'B'].filter(k => k in now), now)}` : '', I = wrong.want ? wrong.I * wrong.want : Math.abs(wrong.I);
   const said = `${name} must ${wrong.want ? does : l.fan ? 'stand still' : 'stay dark'}`, start = when ? `${when}, ${said}.` : `${said[0].toUpperCase()}${said.slice(1)}.`;
   const why = !wrong.want ? 'But there is still a road that brings current to it. Find that road and close it.' : I < -z.need * 0.1 ? 'But the current goes through it in the wrong direction.' : I < z.need * 0.1 ? 'But no current gets there. Follow the path and look where it stops.' : 'Some current gets there, but not enough. Make its path shorter or wider.';
