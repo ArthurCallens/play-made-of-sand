@@ -1,4 +1,5 @@
 {
+  "id": "./",
   "name": "Made of Sand",
   "short_name": "Made of Sand",
   "description": "Build a whole computer, from the first atom to the program on the screen.",
@@ -7,8 +8,57 @@
   "background_color": "#e8e4d8",
   "theme_color": "#e8e4d8",
   "icons": [
-    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
-    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
-    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "scope": "./",
+  "lang": "en",
+  "categories": [
+    "games",
+    "education"
+  ],
+  "screenshots": [
+    {
+      "src": "icons/screen-1.png",
+      "sizes": "1080x1920",
+      "type": "image/png",
+      "form_factor": "narrow",
+      "label": "Draw a circuit on silicon"
+    },
+    {
+      "src": "icons/screen-2.png",
+      "sizes": "1080x1920",
+      "type": "image/png",
+      "form_factor": "narrow",
+      "label": "Build with blocks"
+    },
+    {
+      "src": "icons/screen-3.png",
+      "sizes": "1080x1920",
+      "type": "image/png",
+      "form_factor": "narrow",
+      "label": "The computer that you build"
+    },
+    {
+      "src": "icons/screen-4.png",
+      "sizes": "1080x1920",
+      "type": "image/png",
+      "form_factor": "narrow",
+      "label": "The parts of a processor at work"
+    }
   ]
 }

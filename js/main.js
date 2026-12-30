@@ -150,7 +150,7 @@ const fresh = () => courseNow().id === 'cpu' && !game.save.atoms && !(ALL && gam
 const nand = () => game.save.done.nand || SPARE, color = z => z.color;
 function open(over, title, hue) {
   game.goState = null; game.lock(false); game.look(null); $('read').hidden = true; document.body.classList.remove('chip'); closeSheet();
-  $('home').hidden = true; $('play').hidden = false; $('back').hidden = false; $('where').innerHTML = `<span>${over}</span>${title}`; $('play').scrollTop = 0; stage.spin = 0; stage.color(hue);
+  $('home').hidden = true; $('play').hidden = false; $('back').hidden = false; enter(); $('where').innerHTML = `<span>${over}</span>${title}`; $('play').scrollTop = 0; stage.spin = 0; stage.color(hue);
 }
 function placeAtoms() { game.save.course = 'cpu'; open(`CPU · 1 of ${sizeOf(COURSES[0])}`, 'Atoms', BACK.crystal); game.draft = clone(game.save.design); atoms.intro(game); }
 // back: the level the player came from to improve this one.
@@ -225,8 +225,11 @@ const LOCK = '<svg class="lock" viewBox="0 0 32 32" aria-hidden="true"><path d="
 const isShut = c => !ALL && !stepsOf(c).some(isOpen) && !(c.id === 'cpu');
 // What a course needs before it opens.
 const needs = c => (c.extra ? 'Two challenges open with every course that you finish.' : c === MAIN[MAIN.length - 1] ? 'This course opens when you have finished all the other courses.' : `This course opens when you have finished the ${MAIN[0].name} course.`);
+let leaving = false; const OWN = !window.claude; // Inside claude.ai the history is not ours.
+function enter() { if (OWN && !leaving && !history.state?.level) history.pushState({ level: true }, ''); }
+function leave() { if (OWN && !leaving && history.state?.level) { leaving = true; history.back(); } }
 function home() {
-  const S = game.save, course = courseNow(), levels = stepsOf(course), first = course.id === 'cpu'; game.goState = null; game.lock(false); closeSheet(); $('play').hidden = true; $('home').hidden = false; $('back').hidden = true; $('where').textContent = ''; document.body.classList.remove('chip');
+  const S = game.save, course = courseNow(), levels = stepsOf(course), first = course.id === 'cpu'; game.goState = null; game.lock(false); closeSheet(); $('play').hidden = true; $('home').hidden = false; $('back').hidden = true; leave(); $('where').textContent = ''; document.body.classList.remove('chip');
   $('read').hidden = true; const next = nextOne(), shut = isShut(course), go = !next && !fresh() && MAIN.find(c => !isFull(c) && !isShut(c) && c !== course); game.shown = false; game.draft = null; game.look(null); game.toDesk = false; stage.color(BACK.crystal);
   // The start screen shows the player's own computer, as far as it is finished.
   game.scene(new DeskScene(stage, parts(), { gold: isGold() }));
@@ -240,7 +243,7 @@ function home() {
   $('chapters').innerHTML = course.chapters.map(h => { const [a, b] = progress(h); return `<button data-id="${h.ids[0]}" class="${a === b ? 'full' : ''}">${h.title}<small>${a === b ? '✓' : `${a} of ${b}`}</small></button>`; }).join('');
   const made = MAIN.reduce((n, c) => n + finishedIn(c), 0), main = STEPS.filter(z => !z.course.extra && !z.warm), all = main.length + 1; $('credits').hidden = fresh(); $('credits').textContent = purse(); $('credits').onclick = () => { sound.tick(); creditsSheet(); }; $('lead').innerHTML = first && !finishedIn(course) ? 'Build your own computer, from the first atom to the program on the screen. You do not need to know anything beforehand.' : course.about + (shut ? ` <b>${needs(course)}</b>` : ''); $('meter').hidden = !made; $('meter').textContent = made === all ? 'You finished every level' : `${made} of ${all} levels done`; $('wafer').innerHTML = wafer([S.atoms && '#d9b34a', ...main.map(z => S.done[z.id] && z.hue)]);
   $('chapters').onclick = e => { const b = e.target.closest('button'); if (b) { sound.tick(); $('shelf').querySelector(`[data-id="${b.dataset.id}"]`).scrollIntoView({ inline: 'start', block: 'nearest', behavior: calm ? 'auto' : 'smooth' }); setTimeout(paintShelf, 500); } };
-  $('more').innerHTML = '<p>Every level opens when you have solved the one before it. You may skip the practice levels. The other courses open after the CPU course.</p><button class="link" id="guide">Look up a block or word</button>' + (first && S.done.nand ? '<button class="link" id="chip">See your chip</button>' : '') + `<button class="link" id="tune">Turn the music ${S.music ? 'off' : 'on'}</button>` + '<button class="link" id="move">Move to another device</button>' + (made || S.last ? '<button class="link" id="reset">Start over</button>' : '');
+  $('more').innerHTML = '<p>Every level opens when you have solved the one before it. You may skip the practice levels. The other courses open after the CPU course.</p><button class="link" id="guide">Look up a block or word</button>' + (first && S.done.nand ? '<button class="link" id="chip">See your chip</button>' : '') + `<button class="link" id="tune">Turn the music ${S.music ? 'off' : 'on'}</button>` + '<button class="link" id="move">Move to another device</button>' + (made || S.last ? '<button class="link" id="reset">Start over</button><a class="link" href="privacy.html" target="_blank" rel="noopener">Privacy</a>' : '');
   $('guide').onclick = () => { sound.tick(); guide(); }; $('move').onclick = () => { sound.tick(); moveSheet(); };
   $('tune').onclick = () => { wake(); S.music = !S.music; music(S.music); game.store(); $('tune').textContent = `Turn the music ${S.music ? 'off' : 'on'}`; };
   if ($('chip')) $('chip').onclick = () => { sound.press(); chipView(); };
@@ -372,6 +375,8 @@ function chipView() {
 
 // ---- start ----
 $('back').onclick = () => { sound.press(); home(); };
+// The back button of a phone goes from a level to the start screen, and does not close the whole game at once.
+addEventListener('popstate', () => { if (leaving) { leaving = false; if (!$('play').hidden) enter(); } else if (!$('play').hidden) home(); });
 const setMute = m => { game.save.muted = m; mute(m); $('mute').setAttribute('aria-pressed', m); };
 $('mute').onclick = () => { wake(); setMute(!game.save.muted); game.store(); }; setMute(game.save.muted);
 for (const e of ['pointerdown', 'pointerup', 'click']) addEventListener(e, wake, { capture: true }); // Safari only starts sound at the end of a tap.

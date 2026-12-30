@@ -42,7 +42,7 @@ npm run dev     # then open http://localhost:4173
 npm test        # checks the numbers behind the game (needs Node 20+)
 ```
 
-There is no build step. `three.js` and the font load from a CDN, so the first load needs internet. After that, `sw.js` keeps every file, so the game also starts offline. That needs a website of its own (https, or localhost).
+There is no build step. `three.js` and the font are in `lib/`, with their licenses. `sw.js` keeps every file, so after the first load the game also starts offline. That needs a website of its own (https, or localhost).
 
 ## Where things are
 
@@ -123,7 +123,7 @@ It is a real circuit solver on a grid: resistance per square, junctions with a 0
 
 ## Privacy
 
-The game has no accounts, no ads and no tracking. The progress stays in the browser of the player. The page loads `three.js` from jsDelivr and the font from Google Fonts, so those two services see the address of the visitor, as with any website that uses them.
+The game has no accounts, no ads and no tracking. The progress stays in the browser of the player. The page loads nothing from other websites. The text for players is in `privacy.html`.
 
 ## Rights
 
